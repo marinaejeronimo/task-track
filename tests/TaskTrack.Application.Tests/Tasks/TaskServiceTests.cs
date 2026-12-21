@@ -207,7 +207,7 @@ public class TaskServiceTests
     }
 
     [Fact]
-    public async Task ChangeStatusAsync_ValidTransition_SavesAndReturnsNewStatus()
+    public async Task ChangeStatusAsync_AnotherStatus_SavesAndReturnsNewStatus()
     {
         var task = StoreTask();
 
@@ -223,12 +223,12 @@ public class TaskServiceTests
     }
 
     [Fact]
-    public async Task ChangeStatusAsync_InvalidTransition_ReturnsValidationErrorAndDoesNotSave()
+    public async Task ChangeStatusAsync_SameStatus_ReturnsValidationErrorAndDoesNotSave()
     {
         var task = StoreTask();
 
         var result = await _sut.ChangeStatusAsync(
-            task.Id, UserId, new ChangeStatusRequest(TaskItemStatus.Done), _cancellation.Token);
+            task.Id, UserId, new ChangeStatusRequest(TaskItemStatus.Todo), _cancellation.Token);
 
         AssertError(ErrorType.Validation, "TaskItem.InvalidStatusTransition", result);
         await AssertNothingUpdatedAsync();

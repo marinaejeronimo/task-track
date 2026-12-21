@@ -220,9 +220,12 @@ public class TaskItemTests
 
     [Theory]
     [InlineData(TaskItemStatus.Todo, TaskItemStatus.InProgress)]
+    [InlineData(TaskItemStatus.Todo, TaskItemStatus.Done)]
+    [InlineData(TaskItemStatus.InProgress, TaskItemStatus.Todo)]
     [InlineData(TaskItemStatus.InProgress, TaskItemStatus.Done)]
     [InlineData(TaskItemStatus.Done, TaskItemStatus.Todo)]
-    public void ChangeStatus_ValidTransition_UpdatesStatus(TaskItemStatus from, TaskItemStatus to)
+    [InlineData(TaskItemStatus.Done, TaskItemStatus.InProgress)]
+    public void ChangeStatus_AnyOtherStatus_UpdatesStatus(TaskItemStatus from, TaskItemStatus to)
     {
         var task = CreateTask(status: from);
 
@@ -234,13 +237,10 @@ public class TaskItemTests
 
     [Theory]
     [InlineData(TaskItemStatus.Todo, TaskItemStatus.Todo)]
-    [InlineData(TaskItemStatus.Todo, TaskItemStatus.Done)]
     [InlineData(TaskItemStatus.InProgress, TaskItemStatus.InProgress)]
-    [InlineData(TaskItemStatus.InProgress, TaskItemStatus.Todo)]
     [InlineData(TaskItemStatus.Done, TaskItemStatus.Done)]
-    [InlineData(TaskItemStatus.Done, TaskItemStatus.InProgress)]
     [InlineData(TaskItemStatus.Todo, (TaskItemStatus)99)]
-    public void ChangeStatus_InvalidTransition_ReturnsValidationErrorAndKeepsStatus(
+    public void ChangeStatus_SameOrUnknownStatus_ReturnsValidationErrorAndKeepsStatus(
         TaskItemStatus from,
         TaskItemStatus to)
     {
@@ -289,7 +289,7 @@ public class TaskItemTests
         Assert.Equal(ErrorType.Validation, result.Error.Type);
     }
 
-    // Reaches the wanted status through valid transitions only.
+    // Reaches the wanted status one step at a time, as a user would.
     private TaskItem CreateTask(DateOnly? dueDate = null, TaskItemStatus status = TaskItemStatus.Todo)
     {
         var task = TaskItem.Create(UserId, ValidTitle, ValidDescription, dueDate, _timeProvider).Value;

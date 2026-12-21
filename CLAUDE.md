@@ -9,7 +9,7 @@ Personal task manager. Users register, log in with JWT and manage only their own
 3. A logged-in user can create a task. Title is required (max 100 characters), description is optional (max 1000), status starts as Todo, and the due date cannot be in the past.
 4. A user can list their tasks, filter by status, and see which ones are overdue.
 5. A user can edit and delete only their own tasks. Another user's task returns 404.
-6. Status follows Todo -> InProgress -> Done, and a Done task can be reopened to Todo. Any other transition is invalid.
+6. A task can move from any status to any other (Todo, InProgress, Done). Setting the status it already has, or an unknown one, is invalid.
 7. Unauthenticated calls to task endpoints return 401. Register, login and health endpoints are public.
 8. The app starts with a seeded demo user and sample tasks.
 

@@ -155,25 +155,27 @@ public sealed class TaskEndpointsTests : IDisposable
         await AssertProblemAsync(response, HttpStatusCode.BadRequest, "TaskItem.TitleTooLong");
     }
 
-    [Fact]
-    public async Task ChangeStatus_ValidTransition_Returns200AndStoresStatus()
+    [Theory]
+    [InlineData(TaskItemStatus.Todo, TaskItemStatus.InProgress)]
+    [InlineData(TaskItemStatus.InProgress, TaskItemStatus.Todo)]
+    public async Task ChangeStatus_AnotherStatus_Returns200AndStoresStatus(TaskItemStatus from, TaskItemStatus to)
     {
-        var task = await StoreTaskAsync(UserId);
+        var task = await StoreTaskAsync(UserId, from);
 
-        var response = await _client.PatchAsJsonAsync($"{UrlOf(task)}/status", new { status = "InProgress" });
+        var response = await _client.PatchAsJsonAsync($"{UrlOf(task)}/status", new { status = to.ToString() });
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        Assert.Equal("InProgress", (await ReadJsonAsync(response)).GetProperty("status").GetString());
+        Assert.Equal(to.ToString(), (await ReadJsonAsync(response)).GetProperty("status").GetString());
         var stored = await _factory.Tasks.GetByIdAsync(task.Id, UserId, CancellationToken.None);
-        Assert.Equal(TaskItemStatus.InProgress, stored?.Status);
+        Assert.Equal(to, stored?.Status);
     }
 
     [Fact]
-    public async Task ChangeStatus_InvalidTransition_Returns400ProblemWithCode()
+    public async Task ChangeStatus_SameStatus_Returns400ProblemWithCode()
     {
         var task = await StoreTaskAsync(UserId);
 
-        var response = await _client.PatchAsJsonAsync($"{UrlOf(task)}/status", new { status = "Done" });
+        var response = await _client.PatchAsJsonAsync($"{UrlOf(task)}/status", new { status = "Todo" });
 
         await AssertProblemAsync(response, HttpStatusCode.BadRequest, "TaskItem.InvalidStatusTransition");
     }

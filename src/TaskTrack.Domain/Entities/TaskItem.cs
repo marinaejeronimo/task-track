@@ -86,7 +86,7 @@ public sealed class TaskItem
 
     public Result ChangeStatus(TaskItemStatus newStatus)
     {
-        if (!IsValidTransition(Status, newStatus))
+        if (newStatus == Status || !Enum.IsDefined(newStatus))
         {
             return Result.Failure(TaskItemErrors.InvalidStatusTransition(Status, newStatus));
         }
@@ -115,11 +115,6 @@ public sealed class TaskItem
 
     private static Error? ValidateDueDate(DateOnly? dueDate, TimeProvider timeProvider) =>
         dueDate < GetToday(timeProvider) ? TaskItemErrors.DueDateInPast : null;
-
-    private static bool IsValidTransition(TaskItemStatus from, TaskItemStatus to) => (from, to) is
-        (TaskItemStatus.Todo, TaskItemStatus.InProgress) or
-        (TaskItemStatus.InProgress, TaskItemStatus.Done) or
-        (TaskItemStatus.Done, TaskItemStatus.Todo);
 
     // "Today" is the UTC date, so the rules do not depend on the server's time zone.
     private static DateOnly GetToday(TimeProvider timeProvider) =>
