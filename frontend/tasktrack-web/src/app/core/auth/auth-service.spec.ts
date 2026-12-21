@@ -80,6 +80,17 @@ describe('AuthService', () => {
     expect(localStorage).toHaveLength(0);
   });
 
+  it('login_WrongCredentialsWhileLoggedIn_KeepsTheSession', () => {
+    logIn();
+
+    service.login(credentials).subscribe({ error: () => undefined });
+    http.expectOne(LOGIN_URL).flush(null, { status: 401, statusText: 'Unauthorized' });
+
+    expect(service.getToken()).toBe('jwt-token');
+    expect(service.currentUser()).toEqual(jane);
+    expect(localStorage).toHaveLength(1);
+  });
+
   it('login_CurrentUserCannotBeLoaded_ReportsErrorAndDiscardsToken', () => {
     const error = vi.fn();
     service.login(credentials).subscribe({ error });
@@ -193,5 +204,87 @@ describe('AuthService', () => {
     expect(service.currentUser()).toBeNull();
     expect(localStorage).toHaveLength(0);
     expect(TestBed.inject(Router).navigateByUrl).toHaveBeenCalledWith('/login');
+  });
+
+  describe('session changed in another tab', () => {
+    /** The browser sends this event only to the other tabs, after the storage has changed. */
+    function notifyChange(key: string | null): void {
+      window.dispatchEvent(new StorageEvent('storage', { key, storageArea: localStorage }));
+    }
+
+    function expectLoggedOut(): void {
+      expect(service.isAuthenticated()).toBe(false);
+      expect(service.currentUser()).toBeNull();
+      expect(TestBed.inject(Router).navigateByUrl).toHaveBeenCalledWith('/login');
+    }
+
+    it('otherTab_LogsOut_LogsOutHereToo', () => {
+      logIn();
+      const key = localStorage.key(0)!;
+
+      localStorage.removeItem(key);
+      notifyChange(key);
+
+      expectLoggedOut();
+    });
+
+    it('otherTab_ClearsAllStorage_LogsOutHereToo', () => {
+      logIn();
+
+      localStorage.clear();
+      notifyChange(null);
+
+      expectLoggedOut();
+    });
+
+    it('otherTab_LogsInAgain_LogsOutHereAndKeepsTheNewSession', () => {
+      logIn();
+      const key = localStorage.key(0)!;
+      const newSession = JSON.stringify({ ...auth, token: 'token-of-another-user' });
+
+      localStorage.setItem(key, newSession);
+      notifyChange(key);
+
+      expectLoggedOut();
+      expect(localStorage.getItem(key)).toBe(newSession);
+    });
+
+    it('login_WrongCredentialsWhileOtherTabIsLoggedIn_KeepsTheOtherSession', () => {
+      localStorage.setItem('tasktrack.auth', JSON.stringify(auth));
+      notifyChange('tasktrack.auth');
+
+      service.login(credentials).subscribe({ error: () => undefined });
+      http.expectOne(LOGIN_URL).flush(null, { status: 401, statusText: 'Unauthorized' });
+
+      expect(localStorage.getItem('tasktrack.auth')).toBe(JSON.stringify(auth));
+    });
+
+    // A late 401 for the old session also calls logout.
+    it('logout_AfterOtherTabLoggedInAgain_KeepsTheNewSession', () => {
+      logIn();
+      const key = localStorage.key(0)!;
+      const newSession = JSON.stringify({ ...auth, token: 'token-of-another-user' });
+      localStorage.setItem(key, newSession);
+      notifyChange(key);
+
+      service.logout();
+
+      expect(localStorage.getItem(key)).toBe(newSession);
+    });
+
+    it('otherTab_ChangesSomethingElse_KeepsTheSession', () => {
+      logIn();
+
+      notifyChange('another-key');
+
+      expect(service.isAuthenticated()).toBe(true);
+      expect(TestBed.inject(Router).navigateByUrl).not.toHaveBeenCalled();
+    });
+
+    it('otherTab_LogsOutWhileNotLoggedInHere_StaysOnThePage', () => {
+      notifyChange(null);
+
+      expect(TestBed.inject(Router).navigateByUrl).not.toHaveBeenCalled();
+    });
   });
 });

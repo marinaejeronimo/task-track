@@ -214,6 +214,65 @@ describe('TaskList', () => {
       expect(statusOf('Read a book').disabled).toBe(false);
     });
 
+    // afterEach also checks that a page that is gone sends no other request, such as a reload.
+    it.each([200, 409, 500])(
+      'changeStatus_PageLeftWhileSaving_StillSavesTheChange (%i)',
+      async (status) => {
+        await chooseStatus('Read a book', 'In progress');
+        const request = page.http.expectOne('/api/tasks/2/status');
+        page.leave();
+
+        expect(request.cancelled).toBe(false);
+        request.flush({ ...book, status: 'InProgress' }, { status, statusText: 'Any' });
+      },
+    );
+
+    it.each([200, 500])(
+      'create_WhileAStatusChangeIsStillSaving_LoadsTheListAfterIt (%i)',
+      async (status) => {
+        await chooseStatus('Read a book', 'In progress');
+        const request = page.http.expectOne('/api/tasks/2/status');
+        page.leave();
+        page = await PageHarness.open(TaskList);
+
+        page.http.expectNone('/api/tasks');
+        expect(page.element.querySelector('[role=status]')?.textContent).toContain('Loading');
+        const changed: Task = { ...book, status: 'InProgress' };
+        request.flush(changed, { status, statusText: 'Any' });
+        await page.settle();
+
+        page.http.expectOne('/api/tasks').flush([changed]);
+        await page.settle();
+        expect(columns()['In progress']).toEqual(['Read a book']);
+      },
+    );
+
+    it('create_WhileADeleteIsStillRunning_LoadsTheListAfterIt', async () => {
+      await page.click('Delete Pay rent');
+      await page.click('Delete', page.dialog!);
+      const request = page.http.expectOne('/api/tasks/1');
+      page.leave();
+      page = await PageHarness.open(TaskList);
+
+      page.http.expectNone('/api/tasks');
+      request.flush(null, { status: 204, statusText: 'No Content' });
+      await page.settle();
+
+      page.http.expectOne('/api/tasks').flush([book]);
+      await page.settle();
+      expect(items()).toHaveLength(1);
+    });
+
+    it('delete_PageLeftWhileDeleting_StillDeletesTheTask', async () => {
+      await page.click('Delete Pay rent');
+      await page.click('Delete', page.dialog!);
+      const request = page.http.expectOne('/api/tasks/1');
+      page.leave();
+
+      expect(request.cancelled).toBe(false);
+      request.flush(null, { status: 204, statusText: 'No Content' });
+    });
+
     it('delete_Clicked_AsksForConfirmationWithoutRequest', async () => {
       await page.click('Delete Pay rent');
 

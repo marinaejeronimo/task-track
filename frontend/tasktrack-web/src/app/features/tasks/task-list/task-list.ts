@@ -13,7 +13,7 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
-import { finalize, Observable } from 'rxjs';
+import { AsyncSubject, finalize, Observable } from 'rxjs';
 import { getErrorMessage } from '../../../core/http/api-error';
 import { ConfirmDialog } from '../../../shared/confirm-dialog/confirm-dialog';
 import { ScrollRow } from '../scroll-row/scroll-row';
@@ -132,7 +132,10 @@ export class TaskList {
   private save<T>(request: Observable<T>, onSuccess: (result: T) => void): void {
     this.errorMessage.set('');
     this.isSaving.set(true);
-    request
+    // The subject keeps the request running when the user leaves, because only the page stops listening.
+    const response = new AsyncSubject<T>();
+    request.subscribe(response);
+    response
       .pipe(
         takeUntilDestroyed(this.destroyRef),
         finalize(() => this.isSaving.set(false)),

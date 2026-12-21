@@ -26,6 +26,14 @@ export class PageHarness<T> {
         provideRouter([]),
       ],
     });
+    return PageHarness.open(page, inputs);
+  }
+
+  /** Opens a page in the app that is already running, as the router does after leaving another one. */
+  static async open<T>(
+    page: Type<T>,
+    inputs: Record<string, unknown> = {},
+  ): Promise<PageHarness<T>> {
     const fixture = TestBed.createComponent(page);
     for (const [name, value] of Object.entries(inputs)) {
       fixture.componentRef.setInput(name, value);
@@ -85,6 +93,17 @@ export class PageHarness<T> {
     return Array.from(container.querySelectorAll('button')).find(
       (button) => (button.getAttribute('aria-label') ?? button.textContent.trim()) === name,
     );
+  }
+
+  /** Changes an input of the page, as the router does when only the route parameter changes. */
+  async setInput(name: string, value: unknown): Promise<void> {
+    this.fixture.componentRef.setInput(name, value);
+    await this.settle();
+  }
+
+  /** Leaves the page, as the router does when another page opens. */
+  leave(): void {
+    this.fixture.destroy();
   }
 
   async settle(): Promise<void> {

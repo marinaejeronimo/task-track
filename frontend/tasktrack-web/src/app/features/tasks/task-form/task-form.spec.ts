@@ -162,4 +162,76 @@ describe('TaskForm editing', () => {
     page.http.expectNone({ method: 'PUT', url: '/api/tasks/1' });
     expect(page.fieldError('Due date')).toBe('Due date cannot be in the past.');
   });
+
+  // The router keeps the same page when only the id in the address changes.
+  describe('another task opened on the same page', () => {
+    const other: Task = {
+      ...task,
+      id: '2',
+      title: 'Read a book',
+      description: null,
+      dueDate: null,
+    };
+
+    async function loadOther(): Promise<void> {
+      page.http.expectOne({ method: 'GET', url: '/api/tasks/2' }).flush(other);
+      await page.settle();
+    }
+
+    it('changeId_TaskLoaded_ShowsAndSavesTheOtherTask', async () => {
+      await load();
+      await page.setInput('id', '2');
+      expect(page.element.querySelector('form')).toBeNull();
+      await loadOther();
+
+      expect(page.input('Title').value).toBe('Read a book');
+      await page.submit();
+
+      const request = page.http.expectOne({ method: 'PUT', url: '/api/tasks/2' });
+      expect(request.request.body).toEqual({
+        title: 'Read a book',
+        description: null,
+        dueDate: null,
+      });
+      request.flush(other);
+    });
+
+    it('changeId_FirstTaskStillLoading_IgnoresTheFirstTask', async () => {
+      const first = page.http.expectOne('/api/tasks/1');
+      await page.setInput('id', '2');
+      await loadOther();
+
+      expect(first.cancelled).toBe(true);
+      expect(page.input('Title').value).toBe('Read a book');
+    });
+
+    it('changeId_WhileSaving_CancelsTheSaveAndStaysOnTheOtherTask', async () => {
+      await load();
+      await page.submit();
+      const save = page.http.expectOne({ method: 'PUT', url: '/api/tasks/1' });
+
+      await page.setInput('id', '2');
+      await loadOther();
+
+      expect(save.cancelled).toBe(true);
+      expect(page.button.disabled).toBe(false);
+      expect(page.navigate).not.toHaveBeenCalled();
+    });
+
+    it('changeId_AfterFailedSave_ClearsTheError', async () => {
+      await load();
+      await page.submit();
+      page.http
+        .expectOne({ method: 'PUT', url: '/api/tasks/1' })
+        .flush(null, { status: 500, statusText: 'Server Error' });
+      await page.settle();
+      expect(page.alert).toBe('Something went wrong. Try again.');
+
+      await page.setInput('id', '2');
+      await loadOther();
+
+      expect(page.alert).toBe('');
+      expect(page.button.disabled).toBe(false);
+    });
+  });
 });

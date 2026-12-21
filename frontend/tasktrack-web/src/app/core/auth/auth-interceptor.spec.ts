@@ -71,6 +71,26 @@ describe('authInterceptor', () => {
     expect(error.status).toBe(401);
   });
 
+  it('response_401ForAnOldToken_KeepsTheNewSession', () => {
+    const error = vi.fn();
+    client.get('/api/tasks').subscribe({ error });
+    authService.getToken.mockReturnValue('new-token');
+
+    http.expectOne('/api/tasks').flush(null, { status: 401, statusText: 'Unauthorized' });
+
+    expect(authService.logout).not.toHaveBeenCalled();
+    expect(error).toHaveBeenCalledOnce();
+  });
+
+  it('response_401AfterTheTokenExpired_LogsOut', () => {
+    client.get('/api/tasks').subscribe({ error: () => undefined });
+    authService.getToken.mockReturnValue(null);
+
+    http.expectOne('/api/tasks').flush(null, { status: 401, statusText: 'Unauthorized' });
+
+    expect(authService.logout).toHaveBeenCalledOnce();
+  });
+
   it.each(['/api/auth/login', '/api/auth/register'])(
     'response_401FromCredentials_DoesNotLogOut (%s)',
     (url) => {

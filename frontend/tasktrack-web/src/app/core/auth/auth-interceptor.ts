@@ -23,7 +23,11 @@ export const authInterceptor: HttpInterceptorFn = (request, next) => {
   return next(authorized).pipe(
     catchError((error: unknown) => {
       if (error instanceof HttpErrorResponse && error.status === 401) {
-        authService.logout();
+        // A late answer to an old token says nothing about the token that replaced it.
+        const currentToken = authService.getToken();
+        if (currentToken === null || currentToken === token) {
+          authService.logout();
+        }
       }
 
       return throwError(() => error);

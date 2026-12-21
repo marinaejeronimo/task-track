@@ -1,5 +1,5 @@
-import { Component, DestroyRef, inject, input, OnInit, signal } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Component, DestroyRef, inject, input, signal } from '@angular/core';
+import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import {
   AbstractControl,
   NonNullableFormBuilder,
@@ -8,6 +8,7 @@ import {
   Validators,
 } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
+import { catchError, EMPTY, Observable, Subscription, switchMap } from 'rxjs';
 import { getErrorMessage } from '../../../core/http/api-error';
 import { DateInput } from '../../../shared/date-input';
 import { FieldError } from '../../../shared/field-error/field-error';
@@ -22,11 +23,12 @@ import { Task, TaskDetails } from '../task.models';
   templateUrl: './task-form.html',
   styleUrl: './task-form.css',
 })
-export class TaskForm implements OnInit {
+export class TaskForm {
   private readonly taskService = inject(TaskService);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
   private savedDueDate: string | null = null;
+  private saveRequest: Subscription | undefined;
 
   /** The task to edit, from the route. Without it, the form creates a task. */
   readonly id = input<string>();
@@ -42,11 +44,20 @@ export class TaskForm implements OnInit {
     dueDate: ['', (control: AbstractControl<string>) => this.validateDueDate(control)],
   });
 
-  ngOnInit(): void {
-    const id = this.id();
-    if (id) {
-      this.load(id);
-    }
+  constructor() {
+    // The router keeps this page when only the id changes, for example with the browser history.
+    toObservable(this.id)
+      .pipe(
+        switchMap((id) => {
+          this.reset();
+          return id ? this.load(id) : EMPTY;
+        }),
+        takeUntilDestroyed(),
+      )
+      .subscribe((task) => {
+        this.fill(task);
+        this.state.set('ready');
+      });
   }
 
   protected submit(form: HTMLFormElement): void {
@@ -64,21 +75,25 @@ export class TaskForm implements OnInit {
     }
   }
 
-  private load(id: string): void {
+  /** Forgets everything about the previous task, including a save that is still running. */
+  private reset(): void {
+    this.saveRequest?.unsubscribe();
+    this.isSaving.set(false);
+    this.errorMessage.set('');
+    this.savedDueDate = null;
+    this.form.reset();
+    this.state.set('ready');
+  }
+
+  private load(id: string): Observable<Task> {
     this.state.set('loading');
-    this.taskService
-      .getTask(id)
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: (task) => {
-          this.fill(task);
-          this.state.set('ready');
-        },
-        error: (error: unknown) => {
-          this.errorMessage.set(getErrorMessage(error));
-          this.state.set('failed');
-        },
-      });
+    return this.taskService.getTask(id).pipe(
+      catchError((error: unknown) => {
+        this.errorMessage.set(getErrorMessage(error));
+        this.state.set('failed');
+        return EMPTY;
+      }),
+    );
   }
 
   private fill({ title, description, dueDate }: Task): void {
@@ -92,7 +107,9 @@ export class TaskForm implements OnInit {
 
     this.errorMessage.set('');
     this.isSaving.set(true);
-    (id ? this.taskService.update(id, details) : this.taskService.create(details))
+    this.saveRequest = (
+      id ? this.taskService.update(id, details) : this.taskService.create(details)
+    )
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: () => void this.router.navigateByUrl('/tasks'),
