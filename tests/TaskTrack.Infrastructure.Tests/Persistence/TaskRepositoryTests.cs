@@ -107,15 +107,15 @@ public class TaskRepositoryTests(SqlServerFixture fixture)
     }
 
     [Fact]
-    public async Task UpdateAsync_OwnTask_StoresNewValuesInThatTaskOnly()
+    public async Task UpdateDetailsAsync_OwnTask_StoresNewDetailsInThatTaskOnly()
     {
         var userId = await AddUserAsync();
         var task = await AddTaskAsync(userId);
         var untouched = await AddTaskAsync(userId);
         var updated = TaskItem.Restore(
-            task.Id, userId, "New title", "New description", DueDate.AddDays(7), TaskItemStatus.Done);
+            task.Id, userId, "New title", "New description", DueDate.AddDays(7), task.Status);
 
-        var found = await _sut.UpdateAsync(updated, CancellationToken.None);
+        var found = await _sut.UpdateDetailsAsync(updated, CancellationToken.None);
 
         Assert.True(found);
         AssertSameTask(updated, await _sut.GetByIdAsync(task.Id, userId, CancellationToken.None));
@@ -123,26 +123,85 @@ public class TaskRepositoryTests(SqlServerFixture fixture)
     }
 
     [Fact]
-    public async Task UpdateAsync_NoDescriptionAndNoDueDate_ClearsStoredValues()
+    public async Task UpdateDetailsAsync_NoDescriptionAndNoDueDate_ClearsStoredValues()
     {
         var task = await AddTaskAsync(await AddUserAsync());
         var updated = TaskItem.Restore(task.Id, task.UserId, task.Title, null, null, task.Status);
 
-        await _sut.UpdateAsync(updated, CancellationToken.None);
+        await _sut.UpdateDetailsAsync(updated, CancellationToken.None);
 
         AssertSameTask(updated, await _sut.GetByIdAsync(task.Id, task.UserId, CancellationToken.None));
     }
 
     [Fact]
-    public async Task UpdateAsync_AnotherUsersTask_ReturnsFalseAndKeepsTask()
+    public async Task UpdateDetailsAsync_StatusChangedSinceItWasRead_KeepsStoredStatus()
+    {
+        var stored = await AddTaskAsync(await AddUserAsync(), status: TaskItemStatus.InProgress);
+        var readEarlier = TaskItem.Restore(
+            stored.Id, stored.UserId, "New title", stored.Description, stored.DueDate, TaskItemStatus.Todo);
+
+        await _sut.UpdateDetailsAsync(readEarlier, CancellationToken.None);
+
+        var saved = await _sut.GetByIdAsync(stored.Id, stored.UserId, CancellationToken.None);
+        Assert.Equal("New title", saved?.Title);
+        Assert.Equal(TaskItemStatus.InProgress, saved?.Status);
+    }
+
+    [Fact]
+    public async Task UpdateDetailsAsync_AnotherUsersTask_ReturnsFalseAndKeepsTask()
     {
         var task = await AddTaskAsync(await AddUserAsync());
         var otherUserId = await AddUserAsync();
-        var hijacked = TaskItem.Restore(task.Id, otherUserId, "Hijacked", null, null, TaskItemStatus.Done);
+        var hijacked = TaskItem.Restore(task.Id, otherUserId, "Hijacked", null, null, task.Status);
 
-        var found = await _sut.UpdateAsync(hijacked, CancellationToken.None);
+        var found = await _sut.UpdateDetailsAsync(hijacked, CancellationToken.None);
 
         Assert.False(found);
+        AssertSameTask(task, await _sut.GetByIdAsync(task.Id, task.UserId, CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task UpdateStatusAsync_ExpectedStatus_StoresOnlyTheStatus()
+    {
+        var userId = await AddUserAsync();
+        var task = await AddTaskAsync(userId);
+        var untouched = await AddTaskAsync(userId);
+        var changed = TaskItem.Restore(
+            task.Id, userId, "Title read earlier", null, null, TaskItemStatus.InProgress);
+
+        var saved = await _sut.UpdateStatusAsync(changed, TaskItemStatus.Todo, CancellationToken.None);
+
+        Assert.True(saved);
+        var expected = TaskItem.Restore(
+            task.Id, userId, task.Title, task.Description, task.DueDate, TaskItemStatus.InProgress);
+        AssertSameTask(expected, await _sut.GetByIdAsync(task.Id, userId, CancellationToken.None));
+        AssertSameTask(untouched, await _sut.GetByIdAsync(untouched.Id, userId, CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task UpdateStatusAsync_StatusChangedMeanwhile_ReturnsFalseAndKeepsTask()
+    {
+        var task = await AddTaskAsync(await AddUserAsync(), status: TaskItemStatus.Done);
+        var changed = TaskItem.Restore(
+            task.Id, task.UserId, task.Title, task.Description, task.DueDate, TaskItemStatus.InProgress);
+
+        var saved = await _sut.UpdateStatusAsync(changed, TaskItemStatus.Todo, CancellationToken.None);
+
+        Assert.False(saved);
+        AssertSameTask(task, await _sut.GetByIdAsync(task.Id, task.UserId, CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task UpdateStatusAsync_AnotherUsersTask_ReturnsFalseAndKeepsTask()
+    {
+        var task = await AddTaskAsync(await AddUserAsync());
+        var otherUserId = await AddUserAsync();
+        var hijacked = TaskItem.Restore(
+            task.Id, otherUserId, task.Title, task.Description, task.DueDate, TaskItemStatus.InProgress);
+
+        var saved = await _sut.UpdateStatusAsync(hijacked, TaskItemStatus.Todo, CancellationToken.None);
+
+        Assert.False(saved);
         AssertSameTask(task, await _sut.GetByIdAsync(task.Id, task.UserId, CancellationToken.None));
     }
 

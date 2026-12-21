@@ -28,11 +28,18 @@ internal sealed class TaskRepository(SqlConnectionFactory connectionFactory) : I
         VALUES (@Id, @UserId, @Title, @Description, @DueDate, @Status);
         """;
 
-    private const string UpdateSql =
+    private const string UpdateDetailsSql =
         """
         UPDATE dbo.Tasks
-        SET Title = @Title, Description = @Description, DueDate = @DueDate, Status = @Status
+        SET Title = @Title, Description = @Description, DueDate = @DueDate
         WHERE Id = @Id AND UserId = @UserId;
+        """;
+
+    private const string UpdateStatusSql =
+        """
+        UPDATE dbo.Tasks
+        SET Status = @Status
+        WHERE Id = @Id AND UserId = @UserId AND Status = @ExpectedStatus;
         """;
 
     private const string DeleteSql = "DELETE FROM dbo.Tasks WHERE Id = @Id AND UserId = @UserId;";
@@ -46,13 +53,25 @@ internal sealed class TaskRepository(SqlConnectionFactory connectionFactory) : I
 
     public async Task<IReadOnlyList<TaskItem>> ListAsync(
         Guid userId, TaskItemStatus? status, CancellationToken cancellationToken) =>
-        await QueryAsync(ListSql, [UserIdParameter(userId), StatusParameter(status)], cancellationToken);
+        await QueryAsync(ListSql, [UserIdParameter(userId), StatusParameter("@Status", status)], cancellationToken);
 
     public Task AddAsync(TaskItem task, CancellationToken cancellationToken) =>
-        ExecuteAsync(InsertSql, AllParameters(task), cancellationToken);
+        ExecuteAsync(InsertSql, [.. DetailsParameters(task), StatusParameter("@Status", task.Status)], cancellationToken);
 
-    public async Task<bool> UpdateAsync(TaskItem task, CancellationToken cancellationToken) =>
-        await ExecuteAsync(UpdateSql, AllParameters(task), cancellationToken) > 0;
+    public async Task<bool> UpdateDetailsAsync(TaskItem task, CancellationToken cancellationToken) =>
+        await ExecuteAsync(UpdateDetailsSql, DetailsParameters(task), cancellationToken) > 0;
+
+    public async Task<bool> UpdateStatusAsync(
+        TaskItem task, TaskItemStatus expectedStatus, CancellationToken cancellationToken) =>
+        await ExecuteAsync(
+            UpdateStatusSql,
+            [
+                IdParameter(task.Id),
+                UserIdParameter(task.UserId),
+                StatusParameter("@Status", task.Status),
+                StatusParameter("@ExpectedStatus", expectedStatus),
+            ],
+            cancellationToken) > 0;
 
     public async Task<bool> DeleteAsync(Guid id, Guid userId, CancellationToken cancellationToken) =>
         await ExecuteAsync(DeleteSql, [IdParameter(id), UserIdParameter(userId)], cancellationToken) > 0;
@@ -86,7 +105,7 @@ internal sealed class TaskRepository(SqlConnectionFactory connectionFactory) : I
         return await command.ExecuteNonQueryAsync(cancellationToken);
     }
 
-    private static SqlParameter[] AllParameters(TaskItem task) =>
+    private static SqlParameter[] DetailsParameters(TaskItem task) =>
     [
         IdParameter(task.Id),
         UserIdParameter(task.UserId),
@@ -96,7 +115,6 @@ internal sealed class TaskRepository(SqlConnectionFactory connectionFactory) : I
             Value = (object?)task.Description ?? DBNull.Value,
         },
         new("@DueDate", SqlDbType.Date) { Value = (object?)task.DueDate ?? DBNull.Value },
-        StatusParameter(task.Status),
     ];
 
     private static SqlParameter IdParameter(Guid id) =>
@@ -105,6 +123,6 @@ internal sealed class TaskRepository(SqlConnectionFactory connectionFactory) : I
     private static SqlParameter UserIdParameter(Guid userId) =>
         new("@UserId", SqlDbType.UniqueIdentifier) { Value = userId };
 
-    private static SqlParameter StatusParameter(TaskItemStatus? status) =>
-        new("@Status", SqlDbType.TinyInt) { Value = status is null ? DBNull.Value : (byte)status };
+    private static SqlParameter StatusParameter(string name, TaskItemStatus? status) =>
+        new(name, SqlDbType.TinyInt) { Value = status is null ? DBNull.Value : (byte)status };
 }

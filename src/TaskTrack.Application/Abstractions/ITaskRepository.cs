@@ -12,8 +12,13 @@ public interface ITaskRepository
 
     Task AddAsync(TaskItem task, CancellationToken cancellationToken);
 
+    /// <summary>Saves the title, description and due date, and leaves the stored status as it is.</summary>
     /// <returns><c>false</c> when the owner has no such task, for example because it was just deleted.</returns>
-    Task<bool> UpdateAsync(TaskItem task, CancellationToken cancellationToken);
+    Task<bool> UpdateDetailsAsync(TaskItem task, CancellationToken cancellationToken);
+
+    /// <summary>Saves only the status, and only while the stored one is still <paramref name="expectedStatus"/>.</summary>
+    /// <returns><c>false</c> when the owner has no such task or its status has changed meanwhile.</returns>
+    Task<bool> UpdateStatusAsync(TaskItem task, TaskItemStatus expectedStatus, CancellationToken cancellationToken);
 
     /// <returns><c>false</c> when the user has no such task.</returns>
     Task<bool> DeleteAsync(Guid id, Guid userId, CancellationToken cancellationToken);

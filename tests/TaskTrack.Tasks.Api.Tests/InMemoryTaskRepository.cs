@@ -25,15 +25,30 @@ public sealed class InMemoryTaskRepository : ITaskRepository
         return Task.CompletedTask;
     }
 
-    public Task<bool> UpdateAsync(TaskItem task, CancellationToken cancellationToken)
+    public Task<bool> UpdateDetailsAsync(TaskItem task, CancellationToken cancellationToken)
     {
-        var exists = Find(task.Id, task.UserId) is not null;
-        if (exists)
+        var stored = Find(task.Id, task.UserId);
+        if (stored is not null)
         {
-            _tasks[task.Id] = Copy(task);
+            _tasks[task.Id] = TaskItem.Restore(
+                task.Id, task.UserId, task.Title, task.Description, task.DueDate, stored.Status);
         }
 
-        return Task.FromResult(exists);
+        return Task.FromResult(stored is not null);
+    }
+
+    public Task<bool> UpdateStatusAsync(
+        TaskItem task, TaskItemStatus expectedStatus, CancellationToken cancellationToken)
+    {
+        var stored = Find(task.Id, task.UserId);
+        if (stored?.Status != expectedStatus)
+        {
+            return Task.FromResult(false);
+        }
+
+        _tasks[task.Id] = TaskItem.Restore(
+            stored.Id, stored.UserId, stored.Title, stored.Description, stored.DueDate, task.Status);
+        return Task.FromResult(true);
     }
 
     public Task<bool> DeleteAsync(Guid id, Guid userId, CancellationToken cancellationToken) =>

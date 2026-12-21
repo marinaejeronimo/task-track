@@ -24,7 +24,9 @@ public class TaskServiceTests
     public TaskServiceTests()
     {
         _tasks.GetByIdAsync(Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns((TaskItem?)null);
-        _tasks.UpdateAsync(Arg.Any<TaskItem>(), Arg.Any<CancellationToken>()).Returns(true);
+        _tasks.UpdateDetailsAsync(Arg.Any<TaskItem>(), Arg.Any<CancellationToken>()).Returns(true);
+        _tasks.UpdateStatusAsync(Arg.Any<TaskItem>(), Arg.Any<TaskItemStatus>(), Arg.Any<CancellationToken>())
+            .Returns(true);
         _sut = new TaskService(_tasks, _timeProvider);
     }
 
@@ -161,7 +163,7 @@ public class TaskServiceTests
         Assert.Equal(
             new TaskResponse(task.Id, "New title", null, Today.AddDays(1), TaskItemStatus.Todo, false),
             result.Value);
-        await _tasks.Received(1).UpdateAsync(
+        await _tasks.Received(1).UpdateDetailsAsync(
             Arg.Is<TaskItem>(saved => saved.Id == task.Id && saved.UserId == UserId && saved.Title == "New title"),
             _cancellation.Token);
     }
@@ -196,7 +198,7 @@ public class TaskServiceTests
     public async Task UpdateAsync_TaskDeletedBeforeSaving_ReturnsNotFound()
     {
         var task = StoreTask();
-        _tasks.UpdateAsync(task, _cancellation.Token).Returns(false);
+        _tasks.UpdateDetailsAsync(task, _cancellation.Token).Returns(false);
         var request = new UpdateTaskRequest("New title", Description, null);
 
         var result = await _sut.UpdateAsync(task.Id, UserId, request, _cancellation.Token);
@@ -214,8 +216,9 @@ public class TaskServiceTests
 
         Assert.True(result.IsSuccess);
         Assert.Equal(TaskItemStatus.InProgress, result.Value.Status);
-        await _tasks.Received(1).UpdateAsync(
+        await _tasks.Received(1).UpdateStatusAsync(
             Arg.Is<TaskItem>(saved => saved.Id == task.Id && saved.Status == TaskItemStatus.InProgress),
+            TaskItemStatus.Todo,
             _cancellation.Token);
     }
 
@@ -246,13 +249,26 @@ public class TaskServiceTests
     [Fact]
     public async Task ChangeStatusAsync_TaskDeletedBeforeSaving_ReturnsNotFound()
     {
-        var task = StoreTask();
-        _tasks.UpdateAsync(task, _cancellation.Token).Returns(false);
+        var task = CreateTask();
+        _tasks.GetByIdAsync(task.Id, UserId, _cancellation.Token).Returns(task, (TaskItem?)null);
+        _tasks.UpdateStatusAsync(task, TaskItemStatus.Todo, _cancellation.Token).Returns(false);
 
         var result = await _sut.ChangeStatusAsync(
             task.Id, UserId, new ChangeStatusRequest(TaskItemStatus.InProgress), _cancellation.Token);
 
         AssertNotFound(result);
+    }
+
+    [Fact]
+    public async Task ChangeStatusAsync_StatusChangedBeforeSaving_ReturnsConflict()
+    {
+        var task = StoreTask();
+        _tasks.UpdateStatusAsync(task, TaskItemStatus.Todo, _cancellation.Token).Returns(false);
+
+        var result = await _sut.ChangeStatusAsync(
+            task.Id, UserId, new ChangeStatusRequest(TaskItemStatus.InProgress), _cancellation.Token);
+
+        AssertError(ErrorType.Conflict, "TaskItem.StatusChanged", result);
     }
 
     [Fact]
@@ -290,8 +306,12 @@ public class TaskServiceTests
         Assert.Equal(expectedType, result.Error.Type);
     }
 
-    private Task AssertNothingUpdatedAsync() =>
-        _tasks.DidNotReceive().UpdateAsync(Arg.Any<TaskItem>(), Arg.Any<CancellationToken>());
+    private async Task AssertNothingUpdatedAsync()
+    {
+        await _tasks.DidNotReceive().UpdateDetailsAsync(Arg.Any<TaskItem>(), Arg.Any<CancellationToken>());
+        await _tasks.DidNotReceive().UpdateStatusAsync(
+            Arg.Any<TaskItem>(), Arg.Any<TaskItemStatus>(), Arg.Any<CancellationToken>());
+    }
 
     // Found only when the owner asks for it, as the repository contract requires.
     private TaskItem StoreTask(DateOnly? dueDate = null)

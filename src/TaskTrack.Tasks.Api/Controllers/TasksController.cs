@@ -60,6 +60,7 @@ public sealed class TasksController(ITaskService taskService) : ControllerBase
     [ProducesResponseType<TaskResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
     public async Task<IActionResult> ChangeStatusAsync(
         Guid id, ChangeStatusRequest request, CancellationToken cancellationToken)
     {

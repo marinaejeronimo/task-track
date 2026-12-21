@@ -41,33 +41,10 @@ public sealed class TaskService(ITaskRepository tasks, TimeProvider timeProvider
         return userTasks.Select(ToResponse).ToList();
     }
 
-    public Task<Result<TaskResponse>> UpdateAsync(
+    public async Task<Result<TaskResponse>> UpdateAsync(
         Guid id,
         Guid userId,
         UpdateTaskRequest request,
-        CancellationToken cancellationToken) =>
-        ModifyAsync(
-            id,
-            userId,
-            task => task.Update(request.Title, request.Description, request.DueDate, timeProvider),
-            cancellationToken);
-
-    public Task<Result<TaskResponse>> ChangeStatusAsync(
-        Guid id,
-        Guid userId,
-        ChangeStatusRequest request,
-        CancellationToken cancellationToken) =>
-        ModifyAsync(id, userId, task => task.ChangeStatus(request.Status), cancellationToken);
-
-    public async Task<Result> DeleteAsync(Guid id, Guid userId, CancellationToken cancellationToken) =>
-        await tasks.DeleteAsync(id, userId, cancellationToken)
-            ? Result.Success()
-            : Result.Failure(TaskErrors.NotFound);
-
-    private async Task<Result<TaskResponse>> ModifyAsync(
-        Guid id,
-        Guid userId,
-        Func<TaskItem, Result> modify,
         CancellationToken cancellationToken)
     {
         var task = await tasks.GetByIdAsync(id, userId, cancellationToken);
@@ -76,17 +53,51 @@ public sealed class TaskService(ITaskRepository tasks, TimeProvider timeProvider
             return Result<TaskResponse>.Failure(TaskErrors.NotFound);
         }
 
-        var modification = modify(task);
-        if (modification.IsFailure)
+        var update = task.Update(request.Title, request.Description, request.DueDate, timeProvider);
+        if (update.IsFailure)
         {
-            return Result<TaskResponse>.Failure(modification.Error);
+            return Result<TaskResponse>.Failure(update.Error);
         }
 
         // The task may have been deleted since it was read.
-        return await tasks.UpdateAsync(task, cancellationToken)
+        return await tasks.UpdateDetailsAsync(task, cancellationToken)
             ? Result<TaskResponse>.Success(ToResponse(task))
             : Result<TaskResponse>.Failure(TaskErrors.NotFound);
     }
+
+    public async Task<Result<TaskResponse>> ChangeStatusAsync(
+        Guid id,
+        Guid userId,
+        ChangeStatusRequest request,
+        CancellationToken cancellationToken)
+    {
+        var task = await tasks.GetByIdAsync(id, userId, cancellationToken);
+        if (task is null)
+        {
+            return Result<TaskResponse>.Failure(TaskErrors.NotFound);
+        }
+
+        var previousStatus = task.Status;
+        var change = task.ChangeStatus(request.Status);
+        if (change.IsFailure)
+        {
+            return Result<TaskResponse>.Failure(change.Error);
+        }
+
+        if (await tasks.UpdateStatusAsync(task, previousStatus, cancellationToken))
+        {
+            return Result<TaskResponse>.Success(ToResponse(task));
+        }
+
+        // Another request deleted the task or changed its status since it was read.
+        var current = await tasks.GetByIdAsync(id, userId, cancellationToken);
+        return Result<TaskResponse>.Failure(current is null ? TaskErrors.NotFound : TaskErrors.StatusChanged);
+    }
+
+    public async Task<Result> DeleteAsync(Guid id, Guid userId, CancellationToken cancellationToken) =>
+        await tasks.DeleteAsync(id, userId, cancellationToken)
+            ? Result.Success()
+            : Result.Failure(TaskErrors.NotFound);
 
     private TaskResponse ToResponse(TaskItem task) =>
         new(task.Id, task.Title, task.Description, task.DueDate, task.Status, task.IsOverdue(timeProvider));
