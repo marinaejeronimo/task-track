@@ -1,29 +1,30 @@
 <h3>{{ task().title }}</h3>
 
+@if (task().dueDate; as dueDate) {
+  <div class="due">
+    <span>
+      Due <time [attr.datetime]="dueDate">{{ dueDate | date: 'mediumDate' }}</time>
+    </span>
+    @if (task().isOverdue) {
+      <span class="overdue">Overdue</span>
+    }
+  </div>
+}
+
 @if (task().description; as description) {
   <p class="description">{{ description }}</p>
 }
 
-<div class="details">
-  <select
-    #statusSelect
-    [attr.aria-label]="'Status of ' + task().title"
-    [disabled]="disabled()"
-    (change)="chooseStatus(statusSelect)"
-  >
-    @for (status of statuses; track status[0]) {
-      <option [value]="status[0]" [selected]="status[0] === task().status">{{ status[1] }}</option>
-    }
-  </select>
-  @if (task().isOverdue) {
-    <span class="overdue">Overdue</span>
+<select
+  #statusSelect
+  [attr.aria-label]="'Status of ' + task().title"
+  [disabled]="disabled()"
+  (change)="chooseStatus(statusSelect)"
+>
+  @for (status of statuses; track status[0]) {
+    <option [value]="status[0]" [selected]="status[0] === task().status">{{ status[1] }}</option>
   }
-  @if (task().dueDate; as dueDate) {
-    <span>
-      Due <time [attr.datetime]="dueDate">{{ dueDate | date: 'mediumDate' }}</time>
-    </span>
-  }
-</div>
+</select>
 
 <div class="actions">
   <a
