@@ -6,6 +6,8 @@ namespace TaskTrack.Domain.Entities;
 
 public sealed partial class User
 {
+    public const int EmailMaxLength = 254;
+
     public const int NameMaxLength = 100;
 
     private User(Guid id, string email, string name, string passwordHash)
@@ -27,7 +29,7 @@ public sealed partial class User
     public static Result<User> Create(string email, string name, string passwordHash)
     {
         var normalizedEmail = NormalizeEmail(email);
-        if (!EmailPattern().IsMatch(normalizedEmail))
+        if (normalizedEmail.Length > EmailMaxLength || !EmailPattern().IsMatch(normalizedEmail))
         {
             return Result<User>.Failure(UserErrors.InvalidEmail);
         }
@@ -44,6 +46,10 @@ public sealed partial class User
 
         return Result<User>.Success(new User(Guid.NewGuid(), normalizedEmail, name, passwordHash));
     }
+
+    /// <summary>Rebuilds a user already validated and stored. Use <see cref="Create"/> for new users.</summary>
+    public static User Restore(Guid id, string email, string name, string passwordHash) =>
+        new(id, email, name, passwordHash);
 
     public static string NormalizeEmail(string? email) => (email ?? string.Empty).Trim().ToLowerInvariant();
 

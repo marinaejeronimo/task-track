@@ -25,7 +25,12 @@ public sealed class AuthService(IUserRepository users, IPasswordHasher passwordH
             return Result<UserResponse>.Failure(AuthErrors.EmailAlreadyRegistered);
         }
 
-        await users.AddAsync(user, cancellationToken);
+        // The unique constraint has the final word when two registrations race past the check above.
+        var saved = await users.AddAsync(user, cancellationToken);
+        if (saved.IsFailure)
+        {
+            return Result<UserResponse>.Failure(saved.Error);
+        }
 
         return Result<UserResponse>.Success(new UserResponse(user.Id, user.Email, user.Name));
     }

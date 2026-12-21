@@ -92,4 +92,38 @@ public class UserTests
         Assert.Equal("User.NameTooLong", result.Error?.Code);
         Assert.Equal(ErrorType.Validation, result.Error?.Type);
     }
+
+    [Fact]
+    public void Create_EmailWithExactly254Characters_ReturnsSuccess()
+    {
+        var email = new string('a', 242) + "@example.com";
+
+        var result = User.Create(email, ValidName, ValidPasswordHash);
+
+        Assert.True(result.IsSuccess);
+    }
+
+    [Fact]
+    public void Create_EmailOver254Characters_ReturnsValidationError()
+    {
+        var email = new string('a', 243) + "@example.com";
+
+        var result = User.Create(email, ValidName, ValidPasswordHash);
+
+        Assert.True(result.IsFailure);
+        Assert.Equal("User.InvalidEmail", result.Error.Code);
+    }
+
+    [Fact]
+    public void Restore_StoredValues_ReturnsUserWithSameValues()
+    {
+        var id = Guid.NewGuid();
+
+        var user = User.Restore(id, ValidEmail, ValidName, ValidPasswordHash);
+
+        Assert.Equal(id, user.Id);
+        Assert.Equal(ValidEmail, user.Email);
+        Assert.Equal(ValidName, user.Name);
+        Assert.Equal(ValidPasswordHash, user.PasswordHash);
+    }
 }

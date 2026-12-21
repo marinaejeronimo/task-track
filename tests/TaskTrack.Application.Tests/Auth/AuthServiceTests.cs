@@ -24,6 +24,7 @@ public class AuthServiceTests
     public AuthServiceTests()
     {
         _users.GetByEmailAsync(Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns((User?)null);
+        _users.AddAsync(Arg.Any<User>(), Arg.Any<CancellationToken>()).Returns(Result.Success());
         _passwordHasher.Hash(Arg.Any<string>()).Returns(PasswordHash);
         _sut = new AuthService(_users, _passwordHasher, _tokenService);
     }
@@ -53,6 +54,18 @@ public class AuthServiceTests
                 && user.Name == Name
                 && user.PasswordHash == "hash-of-secret"),
             _cancellation.Token);
+    }
+
+    [Fact]
+    public async Task RegisterAsync_RepositoryReportsConflict_ReturnsConflict()
+    {
+        var conflict = Error.Conflict("User.EmailAlreadyRegistered", "Email is already registered.");
+        _users.AddAsync(Arg.Any<User>(), _cancellation.Token).Returns(Result.Failure(conflict));
+
+        var result = await _sut.RegisterAsync(new RegisterRequest(Email, Name, Password), _cancellation.Token);
+
+        Assert.True(result.IsFailure);
+        Assert.Equal(conflict, result.Error);
     }
 
     [Theory]
