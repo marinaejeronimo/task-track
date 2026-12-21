@@ -14,6 +14,12 @@ public sealed class AuthService(IUserRepository users, IPasswordHasher passwordH
             return Result<UserResponse>.Failure(AuthErrors.PasswordTooShort);
         }
 
+        // Login rejects blank passwords, so this account could never be used.
+        if (string.IsNullOrWhiteSpace(request.Password))
+        {
+            return Result<UserResponse>.Failure(AuthErrors.PasswordRequired);
+        }
+
         var creation = User.Create(request.Email, request.Name, passwordHasher.Hash(request.Password));
         if (creation.IsFailure)
         {

@@ -26,7 +26,7 @@ export class Register {
   protected readonly form = inject(NonNullableFormBuilder).group({
     name: ['', [notBlank, Validators.maxLength(100)]],
     email: ['', [notBlank, emailAddress, Validators.maxLength(254)]],
-    password: ['', [Validators.required, Validators.minLength(8)]],
+    password: ['', [notBlank, Validators.minLength(8)]],
   });
 
   protected submit(form: HTMLFormElement): void {

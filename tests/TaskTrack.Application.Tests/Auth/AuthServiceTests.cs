@@ -97,6 +97,20 @@ public class AuthServiceTests
         await AssertNothingSavedAsync();
     }
 
+    // Login rejects blank passwords, so this account could never be used.
+    [Fact]
+    public async Task RegisterAsync_PasswordOfOnlySpaces_ReturnsValidationErrorAndDoesNotSave()
+    {
+        var password = new string(' ', 8);
+
+        var result = await _sut.RegisterAsync(new RegisterRequest(Email, Name, password), _cancellation.Token);
+
+        Assert.True(result.IsFailure);
+        Assert.Equal("User.PasswordRequired", result.Error.Code);
+        Assert.Equal(ErrorType.Validation, result.Error.Type);
+        await AssertNothingSavedAsync();
+    }
+
     [Fact]
     public async Task RegisterAsync_PasswordWithExactly8Characters_ReturnsSuccess()
     {

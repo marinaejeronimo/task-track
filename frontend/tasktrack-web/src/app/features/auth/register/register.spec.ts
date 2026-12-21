@@ -27,6 +27,7 @@ describe('Register', () => {
     ['Email', '', 'Email is required.'],
     ['Email', 'jane@example', 'Enter a valid email address.'],
     ['Password', '1234567', 'Password must be at least 8 characters.'],
+    ['Password', ' '.repeat(8), 'Password is required.'],
   ])('submit_Invalid%s_ShowsFieldErrorWithoutRequest (%#)', async (label, value, message) => {
     await page.fill({ ...valid, [label]: value });
     await page.submit();
