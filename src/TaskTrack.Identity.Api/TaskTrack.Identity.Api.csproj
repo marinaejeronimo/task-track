@@ -5,13 +5,9 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\TaskTrack.Api.Common\TaskTrack.Api.Common.csproj" />
     <ProjectReference Include="..\TaskTrack.Application\TaskTrack.Application.csproj" />
     <ProjectReference Include="..\TaskTrack.Infrastructure\TaskTrack.Infrastructure.csproj" />
-  </ItemGroup>
-
-  <ItemGroup>
-    <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="10.0.16" />
-    <PackageReference Include="Scalar.AspNetCore" Version="3.6.0" />
   </ItemGroup>
 
 </Project>

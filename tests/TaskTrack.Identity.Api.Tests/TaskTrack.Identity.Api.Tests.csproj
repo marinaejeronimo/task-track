@@ -9,4 +9,8 @@
     <PackageReference Include="NSubstitute" Version="6.2.0" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Compile Include="..\Shared\ProblemAssert.cs" LinkBase="Shared" />
+  </ItemGroup>
+
 </Project>

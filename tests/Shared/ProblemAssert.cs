@@ -1,7 +1,7 @@
 using System.Net;
 using System.Text.Json;
 
-namespace TaskTrack.Identity.Api.Tests.Endpoints;
+namespace TaskTrack.Tests.Shared;
 
 internal static class ProblemAssert
 {

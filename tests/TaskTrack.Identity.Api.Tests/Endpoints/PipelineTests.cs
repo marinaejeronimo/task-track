@@ -11,6 +11,7 @@ using Microsoft.Extensions.Options;
 using NSubstitute;
 using NSubstitute.ExceptionExtensions;
 using TaskTrack.Application.Auth;
+using TaskTrack.Tests.Shared;
 
 namespace TaskTrack.Identity.Api.Tests.Endpoints;
 

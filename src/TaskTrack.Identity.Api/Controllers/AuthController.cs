@@ -1,7 +1,8 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using TaskTrack.Api.Common;
+using TaskTrack.Api.Common.Errors;
 using TaskTrack.Application.Auth;
-using TaskTrack.Identity.Api.Errors;
 
 namespace TaskTrack.Identity.Api.Controllers;
 

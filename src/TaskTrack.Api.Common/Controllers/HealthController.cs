@@ -1,7 +1,8 @@
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 
-namespace TaskTrack.Identity.Api.Controllers;
+namespace TaskTrack.Api.Common.Controllers;
 
 [ApiController]
 [AllowAnonymous]

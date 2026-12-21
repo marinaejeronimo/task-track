@@ -1,7 +1,7 @@
 using TaskTrack.Domain.Common;
-using TaskTrack.Identity.Api.Errors;
+using TaskTrack.Api.Common.Errors;
 
-namespace TaskTrack.Identity.Api.Tests.Errors;
+namespace TaskTrack.Api.Common.Tests.Errors;
 
 public class ErrorMapperTests
 {

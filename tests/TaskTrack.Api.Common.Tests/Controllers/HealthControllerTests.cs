@@ -1,7 +1,7 @@
 using Microsoft.AspNetCore.Mvc;
-using TaskTrack.Identity.Api.Controllers;
+using TaskTrack.Api.Common.Controllers;
 
-namespace TaskTrack.Identity.Api.Tests.Controllers;
+namespace TaskTrack.Api.Common.Tests.Controllers;
 
 public class HealthControllerTests
 {

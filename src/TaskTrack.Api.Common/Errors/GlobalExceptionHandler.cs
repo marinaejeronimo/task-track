@@ -1,7 +1,9 @@
 using Microsoft.AspNetCore.Diagnostics;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.WebUtilities;
+using Microsoft.Extensions.Logging;
 
-namespace TaskTrack.Identity.Api.Errors;
+namespace TaskTrack.Api.Common.Errors;
 
 /// <summary>Turns exceptions into a ProblemDetails that reveals no internal details.</summary>
 internal sealed class GlobalExceptionHandler(

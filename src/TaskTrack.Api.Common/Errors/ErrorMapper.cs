@@ -1,8 +1,9 @@
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.WebUtilities;
 using TaskTrack.Domain.Common;
 
-namespace TaskTrack.Identity.Api.Errors;
+namespace TaskTrack.Api.Common.Errors;
 
 /// <summary>The only place that decides which HTTP status each kind of error becomes.</summary>
 public static class ErrorMapper
