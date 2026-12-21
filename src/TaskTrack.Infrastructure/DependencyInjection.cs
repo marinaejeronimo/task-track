@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Configuration;
@@ -74,5 +75,17 @@ public static class DependencyInjection
             ClockSkew = TimeSpan.FromSeconds(30),
             NameClaimType = JwtRegisteredClaimNames.Name,
         };
+        bearer.Events = new JwtBearerEvents { OnTokenValidated = RejectTokenWithoutUserIdAsync };
+    }
+
+    // Endpoints that require authentication can then rely on the user id being there.
+    private static Task RejectTokenWithoutUserIdAsync(TokenValidatedContext context)
+    {
+        if (!Guid.TryParse(context.Principal?.FindFirstValue(JwtRegisteredClaimNames.Sub), out _))
+        {
+            context.Fail("The token has no valid user id.");
+        }
+
+        return Task.CompletedTask;
     }
 }

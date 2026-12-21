@@ -3,10 +3,11 @@
     "TaskTrack.Tasks.Api": {
       "commandName": "Project",
       "launchBrowser": true,
+      "launchUrl": "scalar",
       "environmentVariables": {
         "ASPNETCORE_ENVIRONMENT": "Development"
       },
-      "applicationUrl": "https://localhost:59245;http://localhost:59246"
+      "applicationUrl": "http://localhost:5002"
     }
   }
 }

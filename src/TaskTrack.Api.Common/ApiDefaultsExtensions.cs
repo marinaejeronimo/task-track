@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -12,7 +13,12 @@ public static class ApiDefaultsExtensions
 {
     public static IServiceCollection AddApiDefaults(this IServiceCollection services, IConfiguration configuration)
     {
-        services.AddControllers();
+        // Enums travel as names. Controllers read the first options, the OpenAPI document reads the second.
+        var enumConverter = new JsonStringEnumConverter(namingPolicy: null, allowIntegerValues: false);
+        services.AddControllers()
+            .AddJsonOptions(options => options.JsonSerializerOptions.Converters.Add(enumConverter));
+        services.ConfigureHttpJsonOptions(options => options.SerializerOptions.Converters.Add(enumConverter));
+
         services.AddProblemDetails();
         services.AddExceptionHandler<GlobalExceptionHandler>();
         services.AddOpenApi();

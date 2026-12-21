@@ -1,6 +1,12 @@
 <Project Sdk="Microsoft.NET.Sdk.Web">
 
+  <PropertyGroup>
+    <!-- Same secrets as the Identity API: both need the same JWT key and database. -->
+    <UserSecretsId>tasktrack-identity-api</UserSecretsId>
+  </PropertyGroup>
+
   <ItemGroup>
+    <ProjectReference Include="..\TaskTrack.Api.Common\TaskTrack.Api.Common.csproj" />
     <ProjectReference Include="..\TaskTrack.Application\TaskTrack.Application.csproj" />
     <ProjectReference Include="..\TaskTrack.Infrastructure\TaskTrack.Infrastructure.csproj" />
   </ItemGroup>

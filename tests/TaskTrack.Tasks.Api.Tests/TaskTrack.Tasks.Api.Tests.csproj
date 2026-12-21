@@ -4,4 +4,14 @@
     <ProjectReference Include="..\..\src\TaskTrack.Tasks.Api\TaskTrack.Tasks.Api.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" Version="10.0.16" />
+    <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" Version="10.11.1" />
+    <PackageReference Include="NSubstitute" Version="6.2.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Include="..\Shared\ProblemAssert.cs" LinkBase="Shared" />
+  </ItemGroup>
+
 </Project>
