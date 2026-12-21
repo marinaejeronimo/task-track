@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\TaskTrack.Identity.Api\TaskTrack.Identity.Api.csproj" />
+  </ItemGroup>
+
+</Project>

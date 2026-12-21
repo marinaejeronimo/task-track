@@ -35,6 +35,15 @@ Dependencies always point inward. Never reference Infrastructure or ASP.NET Core
 - Secrets (JWT key, connection string) come from configuration or environment variables, never hard-coded in source.
 - No symbolic links anywhere in the repository.
 
+## Design principles (SOLID)
+
+- Single Responsibility: one reason to change per class. Controllers only translate HTTP, services hold use cases, repositories only access data.
+- Open/Closed: extend behavior without editing stable code (for example, error-to-status mapping in one extensible place).
+- Liskov Substitution: implementations honor their interface contracts; no NotImplementedException.
+- Interface Segregation: small, focused interfaces; no consumer depends on methods it does not use.
+- Dependency Inversion: depend on abstractions defined in Application; inject dependencies through constructors, never `new` up services.
+- Also: favor composition over inheritance, keep methods small, avoid duplication, no premature abstraction.
+
 ## Testing and workflow (TDD)
 
 - Follow Red, Green, Refactor. Write the failing test first, show it to me, and wait for my approval before implementing.
