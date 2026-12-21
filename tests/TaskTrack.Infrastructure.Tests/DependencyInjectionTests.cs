@@ -21,7 +21,7 @@ public class DependencyInjectionTests
     [InlineData(typeof(IUserRepository))]
     [InlineData(typeof(IPasswordHasher))]
     [InlineData(typeof(ITokenService))]
-    [InlineData(typeof(DatabaseInitializer))]
+    [InlineData(typeof(IDatabaseInitializer))]
     public void AddInfrastructure_ValidConfiguration_ResolvesService(Type serviceType)
     {
         using var provider = BuildProvider(Key);

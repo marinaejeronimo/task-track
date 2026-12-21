@@ -182,6 +182,30 @@ public class AuthServiceTests
         Assert.Equal(unknownEmail.Error, wrongPassword.Error);
     }
 
+    [Fact]
+    public async Task GetUserAsync_ExistingUser_ReturnsUser()
+    {
+        var user = CreateUser();
+        _users.GetByIdAsync(user.Id, _cancellation.Token).Returns(user);
+
+        var result = await _sut.GetUserAsync(user.Id, _cancellation.Token);
+
+        Assert.True(result.IsSuccess);
+        Assert.Equal(new UserResponse(user.Id, Email, Name), result.Value);
+    }
+
+    [Fact]
+    public async Task GetUserAsync_UserNoLongerExists_ReturnsUnauthorized()
+    {
+        _users.GetByIdAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns((User?)null);
+
+        var result = await _sut.GetUserAsync(Guid.NewGuid(), _cancellation.Token);
+
+        Assert.True(result.IsFailure);
+        Assert.Equal("Auth.NotAuthenticated", result.Error.Code);
+        Assert.Equal(ErrorType.Unauthorized, result.Error.Type);
+    }
+
     private static User CreateUser() => User.Create(Email, Name, PasswordHash).Value;
 
     private void AssertInvalidCredentials(Result<AuthResponse> result)

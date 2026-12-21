@@ -8,7 +8,7 @@ namespace TaskTrack.Infrastructure.Persistence;
 
 /// <summary>Creates the database, runs the embedded SQL scripts in order and seeds the demo user.</summary>
 internal sealed class DatabaseInitializer(
-    SqlConnectionFactory connectionFactory, IUserRepository users, IPasswordHasher passwordHasher)
+    SqlConnectionFactory connectionFactory, IUserRepository users, IPasswordHasher passwordHasher) : IDatabaseInitializer
 {
     private const string CreateDatabaseScript = "000_create_database.sql";
     private const int LockTimeoutMilliseconds = 60_000;

@@ -14,4 +14,7 @@ public static class AuthErrors
 
     public static readonly Error InvalidCredentials =
         Error.Unauthorized("Auth.InvalidCredentials", "Email or password is incorrect.");
+
+    public static readonly Error NotAuthenticated =
+        Error.Unauthorized("Auth.NotAuthenticated", "Authentication is required.");
 }

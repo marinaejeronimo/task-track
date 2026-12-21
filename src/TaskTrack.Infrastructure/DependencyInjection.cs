@@ -21,7 +21,7 @@ public static class DependencyInjection
 
         services.AddSingleton(_ => new SqlConnectionFactory(configuration));
         services.AddScoped<IUserRepository, UserRepository>();
-        services.AddScoped<DatabaseInitializer>();
+        services.AddScoped<IDatabaseInitializer, DatabaseInitializer>();
 
         // Singleton, so the dummy hash is computed only once.
         services.AddSingleton<IPasswordHasher<User>, PasswordHasher<User>>();
@@ -45,13 +45,9 @@ public static class DependencyInjection
         return services;
     }
 
-    /// <summary>Creates the schema and the demo user. Call once at startup, before serving requests.</summary>
-    public static async Task InitializeDatabaseAsync(
-        this IServiceProvider services, CancellationToken cancellationToken = default)
-    {
-        await using var scope = services.CreateAsyncScope();
-        await scope.ServiceProvider.GetRequiredService<DatabaseInitializer>().InitializeAsync(cancellationToken);
-    }
+    /// <summary>Creates the schema and the demo user when the application starts.</summary>
+    public static IServiceCollection AddDatabaseInitialization(this IServiceCollection services) =>
+        services.AddHostedService<DatabaseInitializerHostedService>();
 
     private static void AddJwtOptions(this IServiceCollection services, IConfiguration configuration) =>
         services.AddOptions<JwtOptions>()

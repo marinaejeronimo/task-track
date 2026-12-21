@@ -5,6 +5,7 @@ using TaskTrack.Domain.Entities;
 namespace TaskTrack.Application.Auth;
 
 public sealed class AuthService(IUserRepository users, IPasswordHasher passwordHasher, ITokenService tokenService)
+    : IAuthService
 {
     public async Task<Result<UserResponse>> RegisterAsync(RegisterRequest request, CancellationToken cancellationToken)
     {
@@ -32,7 +33,7 @@ public sealed class AuthService(IUserRepository users, IPasswordHasher passwordH
             return Result<UserResponse>.Failure(saved.Error);
         }
 
-        return Result<UserResponse>.Success(new UserResponse(user.Id, user.Email, user.Name));
+        return Result<UserResponse>.Success(ToResponse(user));
     }
 
     public async Task<Result<AuthResponse>> LoginAsync(LoginRequest request, CancellationToken cancellationToken)
@@ -50,4 +51,15 @@ public sealed class AuthService(IUserRepository users, IPasswordHasher passwordH
 
         return Result<AuthResponse>.Success(new AuthResponse(accessToken.Token, accessToken.ExpiresAt));
     }
+
+    public async Task<Result<UserResponse>> GetUserAsync(Guid userId, CancellationToken cancellationToken)
+    {
+        var user = await users.GetByIdAsync(userId, cancellationToken);
+
+        return user is null
+            ? Result<UserResponse>.Failure(AuthErrors.NotAuthenticated)
+            : Result<UserResponse>.Success(ToResponse(user));
+    }
+
+    private static UserResponse ToResponse(User user) => new(user.Id, user.Email, user.Name);
 }
