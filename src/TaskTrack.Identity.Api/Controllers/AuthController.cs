@@ -1,8 +1,10 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using TaskTrack.Api.Common;
 using TaskTrack.Api.Common.Errors;
 using TaskTrack.Application.Auth;
+using TaskTrack.Identity.Api.RateLimiting;
 
 namespace TaskTrack.Identity.Api.Controllers;
 
@@ -13,6 +15,8 @@ public sealed class AuthController(IAuthService authService) : ControllerBase
     private const string MeUrl = "/api/auth/me";
 
     [HttpPost("register")]
+    [EnableRateLimiting(AuthRateLimitExtensions.PolicyName)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status429TooManyRequests)]
     [ProducesResponseType<UserResponse>(StatusCodes.Status201Created)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
@@ -24,6 +28,8 @@ public sealed class AuthController(IAuthService authService) : ControllerBase
     }
 
     [HttpPost("login")]
+    [EnableRateLimiting(AuthRateLimitExtensions.PolicyName)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status429TooManyRequests)]
     [ProducesResponseType<AuthResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized)]
