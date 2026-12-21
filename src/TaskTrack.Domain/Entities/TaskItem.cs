@@ -29,11 +29,11 @@ public sealed class TaskItem
 
     public Guid UserId { get; }
 
-    public string Title { get; }
+    public string Title { get; private set; }
 
-    public string? Description { get; }
+    public string? Description { get; private set; }
 
-    public DateOnly? DueDate { get; }
+    public DateOnly? DueDate { get; private set; }
 
     public TaskItemStatus Status { get; private set; }
 
@@ -44,28 +44,35 @@ public sealed class TaskItem
         DateOnly? dueDate,
         TimeProvider timeProvider)
     {
-        if (string.IsNullOrWhiteSpace(title))
+        var error = ValidateText(title, description) ?? ValidateDueDate(dueDate, timeProvider);
+        if (error is not null)
         {
-            return Result<TaskItem>.Failure(TaskItemErrors.TitleRequired);
-        }
-
-        if (title.Length > TitleMaxLength)
-        {
-            return Result<TaskItem>.Failure(TaskItemErrors.TitleTooLong);
-        }
-
-        if (description?.Length > DescriptionMaxLength)
-        {
-            return Result<TaskItem>.Failure(TaskItemErrors.DescriptionTooLong);
-        }
-
-        if (dueDate < GetToday(timeProvider))
-        {
-            return Result<TaskItem>.Failure(TaskItemErrors.DueDateInPast);
+            return Result<TaskItem>.Failure(error);
         }
 
         return Result<TaskItem>.Success(
             new TaskItem(Guid.NewGuid(), userId, title, description, dueDate, TaskItemStatus.Todo));
+    }
+
+    public Result Update(string title, string? description, DateOnly? dueDate, TimeProvider timeProvider)
+    {
+        var error = ValidateText(title, description);
+
+        // An overdue task can still be edited, as long as its due date is not moved to another past date.
+        if (error is null && dueDate != DueDate)
+        {
+            error = ValidateDueDate(dueDate, timeProvider);
+        }
+
+        if (error is not null)
+        {
+            return Result.Failure(error);
+        }
+
+        Title = title;
+        Description = description;
+        DueDate = dueDate;
+        return Result.Success();
     }
 
     public Result ChangeStatus(TaskItemStatus newStatus)
@@ -81,6 +88,24 @@ public sealed class TaskItem
 
     public bool IsOverdue(TimeProvider timeProvider) =>
         Status != TaskItemStatus.Done && DueDate < GetToday(timeProvider);
+
+    private static Error? ValidateText(string title, string? description)
+    {
+        if (string.IsNullOrWhiteSpace(title))
+        {
+            return TaskItemErrors.TitleRequired;
+        }
+
+        if (title.Length > TitleMaxLength)
+        {
+            return TaskItemErrors.TitleTooLong;
+        }
+
+        return description?.Length > DescriptionMaxLength ? TaskItemErrors.DescriptionTooLong : null;
+    }
+
+    private static Error? ValidateDueDate(DateOnly? dueDate, TimeProvider timeProvider) =>
+        dueDate < GetToday(timeProvider) ? TaskItemErrors.DueDateInPast : null;
 
     private static bool IsValidTransition(TaskItemStatus from, TaskItemStatus to) => (from, to) is
         (TaskItemStatus.Todo, TaskItemStatus.InProgress) or

@@ -123,6 +123,85 @@ public class TaskItemTests
         AssertValidationError("TaskItem.DueDateInPast", result);
     }
 
+    [Fact]
+    public void Update_ValidInput_ReplacesEditableValuesOnly()
+    {
+        var task = CreateTask(dueDate: Today, status: TaskItemStatus.InProgress);
+        var id = task.Id;
+
+        var result = task.Update("New title", "New description", Today.AddDays(3), _timeProvider);
+
+        Assert.True(result.IsSuccess);
+        Assert.Equal("New title", task.Title);
+        Assert.Equal("New description", task.Description);
+        Assert.Equal(Today.AddDays(3), task.DueDate);
+        Assert.Equal(id, task.Id);
+        Assert.Equal(UserId, task.UserId);
+        Assert.Equal(TaskItemStatus.InProgress, task.Status);
+    }
+
+    [Fact]
+    public void Update_NoDescriptionAndNoDueDate_ClearsBoth()
+    {
+        var task = CreateTask(dueDate: Today);
+
+        var result = task.Update(ValidTitle, null, null, _timeProvider);
+
+        Assert.True(result.IsSuccess);
+        Assert.Null(task.Description);
+        Assert.Null(task.DueDate);
+    }
+
+    [Theory]
+    [InlineData(0, 10, 0, "TaskItem.TitleRequired")]
+    [InlineData(101, 10, 0, "TaskItem.TitleTooLong")]
+    [InlineData(10, 1001, 0, "TaskItem.DescriptionTooLong")]
+    [InlineData(10, 10, -1, "TaskItem.DueDateInPast")]
+    public void Update_InvalidInput_ReturnsValidationErrorAndKeepsValues(
+        int titleLength,
+        int descriptionLength,
+        int dueDaysFromToday,
+        string expectedCode)
+    {
+        var task = CreateTask(dueDate: Today.AddDays(5));
+
+        var result = task.Update(
+            new string('a', titleLength),
+            new string('b', descriptionLength),
+            Today.AddDays(dueDaysFromToday),
+            _timeProvider);
+
+        AssertValidationError(expectedCode, result);
+        Assert.Equal(ValidTitle, task.Title);
+        Assert.Equal(ValidDescription, task.Description);
+        Assert.Equal(Today.AddDays(5), task.DueDate);
+    }
+
+    [Fact]
+    public void Update_OverdueTaskKeepingItsDueDate_ReturnsSuccess()
+    {
+        var task = CreateTask(dueDate: Today);
+        _timeProvider.Advance(TimeSpan.FromDays(3));
+
+        var result = task.Update("New title", ValidDescription, Today, _timeProvider);
+
+        Assert.True(result.IsSuccess);
+        Assert.Equal("New title", task.Title);
+        Assert.Equal(Today, task.DueDate);
+    }
+
+    [Fact]
+    public void Update_OverdueTaskWithAnotherPastDueDate_ReturnsValidationError()
+    {
+        var task = CreateTask(dueDate: Today);
+        _timeProvider.Advance(TimeSpan.FromDays(3));
+
+        var result = task.Update(ValidTitle, ValidDescription, Today.AddDays(1), _timeProvider);
+
+        AssertValidationError("TaskItem.DueDateInPast", result);
+        Assert.Equal(Today, task.DueDate);
+    }
+
     [Theory]
     [InlineData(TaskItemStatus.Todo, TaskItemStatus.InProgress)]
     [InlineData(TaskItemStatus.InProgress, TaskItemStatus.Done)]
