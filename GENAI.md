@@ -16,9 +16,23 @@ The rule that mattered most is this one, from `CLAUDE.md`:
 
 It let me correct the *behavior* while it was still a list of tests, before there was any code to defend.
 
-### The prompt for the task API
+### The prompts for the task rules and the task API
 
-This is the prompt I sent for the task endpoints:
+This is the prompt I sent for the rules of a task:
+
+```text
+Step 5: TaskItem in the Domain, TDD.
+Write failing tests first for:
+- TaskItem.Create: valid task starts as Todo; empty or whitespace title fails; title over 100 chars
+  fails; description over 1000 chars fails; due date before today fails (today from TimeProvider).
+- Status transitions: Todo->InProgress, InProgress->Done, Done->Todo are valid; any other is invalid.
+- IsOverdue: true only when due date is before today and status is not Done.
+Show me the failing tests, then implement after my approval.
+```
+
+The status rule changed after I used the page: today a task can move to any other status, except directly from "To do" to "Done" (see [section 4](#4-what-was-corrected)).
+
+And the one for the task endpoints, built on top of those rules:
 
 ```text
 Step 8: TaskTrack.Tasks.Api, tests first with WebApplicationFactory.
@@ -29,18 +43,6 @@ Reuse AddJwtAuthentication, the exception handler and the Result-to-status mappi
 (move shared API code to a place both APIs can use without duplicating it).
 OpenAPI + Scalar in Development, CORS for http://localhost:4200, port 5002.
 Write failing tests for status codes, 401 without a token and 404 for another user's task first.
-```
-
-And the one for the rules behind it:
-
-```text
-Step 5: TaskItem in the Domain, TDD.
-Write failing tests first for:
-- TaskItem.Create: valid task starts as Todo; empty or whitespace title fails; title over 100 chars
-  fails; description over 1000 chars fails; due date before today fails (today from TimeProvider).
-- Status transitions: Todo->InProgress, InProgress->Done, Done->Todo are valid; any other is invalid.
-- IsOverdue: true only when due date is before today and status is not Done.
-Show me the failing tests, then implement after my approval.
 ```
 
 Why they are written this way:
@@ -127,11 +129,5 @@ The lesson I take from this: code written by an AI to fix a bug needs the same r
 - The limits are tested on both sides: 100 characters pass, 101 fail.
 - An overdue task can still be edited, as long as its date isn't moved to another past date.
 - The page repeats the validation to help the user, but the API is the one that decides.
-
-## 6. What I would do differently
-
-- **Commit the failing tests separately.** I worked test-first, but most commits contain the tests and the code together, so the history doesn't show it.
-- **Settle the status rule earlier.** It changed twice after I used the page. A quick prototype would have shown it sooner.
-- **Review each correction**, not only each step.
 
 The known gaps are in the [README](README.md#known-limitations).

@@ -4,10 +4,10 @@ Personal task manager. Users register, log in with JWT and manage only their own
 
 ## Acceptance criteria
 
-1. A visitor can register with a unique email and a password of at least 8 characters. Duplicate emails are rejected with 409 Conflict.
+1. A visitor can register with a unique email and a password of at least 8 characters that is not only spaces. Duplicate emails are rejected with 409 Conflict.
 2. A registered user can log in and receives a JWT. Wrong credentials return 401 without revealing which field is wrong.
 3. A logged-in user can create a task. Title is required (max 100 characters), description is optional (max 1000), status starts as Todo, and the due date cannot be in the past.
-4. A user can list their tasks, filter by status, and see which ones are overdue.
+4. A user can list their tasks and see which ones are overdue. The API filters by status; the page shows one column per status and filters by title.
 5. A user can edit and delete only their own tasks. Another user's task returns 404.
 6. A task can move between statuses (Todo, InProgress, Done), except directly from Todo to Done. Setting the status it already has, or an unknown one, is invalid.
 7. Unauthenticated calls to task endpoints return 401. Register, login and health endpoints are public.
@@ -19,6 +19,7 @@ Personal task manager. Users register, log in with JWT and manage only their own
 - `src/TaskTrack.Application`: use cases (`TaskService`, `AuthService`), DTOs, input validation, and the interfaces it needs (`ITaskRepository`, `IUserRepository`, `IPasswordHasher`, `ITokenService`). References Domain only.
 - `src/TaskTrack.Infrastructure`: implementations of the Application interfaces (ADO.NET repositories, JWT, password hashing, database initializer with schema and seed). References Application.
 - `src/TaskTrack.Tasks.Api` and `src/TaskTrack.Identity.Api`: thin controllers and the DI composition root. They map `Result` to HTTP status codes and return errors as `ProblemDetails`.
+- `src/TaskTrack.Api.Common`: what both APIs share (error mapping, exception handling, reading the user id from the token, health endpoint, CORS, OpenAPI). References Domain only.
 - `frontend/tasktrack-web`: Angular 22 SPA.
 
 Dependencies always point inward. Never reference Infrastructure or ASP.NET Core from Domain or Application.
@@ -56,7 +57,7 @@ Dependencies always point inward. Never reference Infrastructure or ASP.NET Core
 
 - Nullable reference types enabled; treat warnings as errors in src projects.
 - File-scoped namespaces, one public type per file, `async` methods end with `Async` and accept a `CancellationToken`.
-- Commit messages use Conventional Commits (`test:`, `feat:`, `refactor:`, `docs:`, `chore:`).
+- Commit messages use Conventional Commits (`test:`, `feat:`, `fix:`, `refactor:`, `docs:`, `chore:`).
 
 ## Demo data
 

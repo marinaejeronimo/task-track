@@ -249,8 +249,6 @@ Scalar has no field for the token yet: add the header `Authorization: Bearer <to
 ## Known limitations
 
 - **HTTP only.** Fine on `localhost`, but HTTPS is required before publishing.
-- **The token is in the browser's `localStorage`**, so a script injection on the page could read it. The page never renders user text as HTML.
 - **Logging out doesn't cancel the token on the server.** It stays valid until it expires, up to 60 minutes after login.
 - **The demo user is created in every environment.** That should become a setting before publishing.
 - **The list has no pagination.**
-- **Login fails** if the browser blocks site storage, or if the device clock is more than an hour ahead.
