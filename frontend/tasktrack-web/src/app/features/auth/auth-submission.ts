@@ -1,4 +1,4 @@
-import { computed, inject, Injectable, signal } from '@angular/core';
+import { computed, DestroyRef, inject, Injectable, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { finalize, Observable } from 'rxjs';
 import { User } from '../../core/auth/auth.models';
@@ -9,6 +9,7 @@ import { AttemptLimit } from './attempt-limit';
 @Injectable()
 export class AuthSubmission {
   private readonly router = inject(Router);
+  private readonly destroyRef = inject(DestroyRef);
   private readonly limit = inject(AttemptLimit);
   private readonly loading = signal(false);
   private readonly error = signal('');
@@ -18,13 +19,20 @@ export class AuthSubmission {
   readonly isBlocked = computed(() => this.loading() || this.limit.isActive());
   readonly errorMessage = computed(() => this.limit.message() || this.error());
 
+  /** Finishes even when the user leaves the page, but then does not open the tasks. */
   run(request: Observable<User>): void {
     this.error.set('');
     this.loading.set(true);
     request.pipe(finalize(() => this.loading.set(false))).subscribe({
-      next: () => void this.router.navigateByUrl('/tasks'),
+      next: () => this.openTasks(),
       error: (error: unknown) => this.fail(error),
     });
+  }
+
+  private openTasks(): void {
+    if (!this.destroyRef.destroyed) {
+      void this.router.navigateByUrl('/tasks');
+    }
   }
 
   private fail(error: unknown): void {

@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import { AuthService } from '../../../core/auth/auth-service';
 import { PageHarness } from '../../../testing/page-harness.testing';
 import { AttemptLimit } from '../attempt-limit';
 import { Register } from './register';
@@ -53,6 +54,23 @@ describe('Register', () => {
     await page.settle();
 
     expect(page.navigate).toHaveBeenCalledWith('/tasks');
+  });
+
+  it('submit_PageLeftBeforeTheAnswer_LogsInWithoutOpeningTasks', async () => {
+    const user = { id: '1', email: valid.Email, name: valid.Name };
+    await page.fill(valid);
+    await page.submit();
+    const register = page.http.expectOne(REGISTER_URL);
+    page.leave();
+
+    register.flush(user, { status: 201, statusText: 'Created' });
+    page.http
+      .expectOne('/api/auth/login')
+      .flush({ token: 'jwt-token', expiresAt: '2999-01-01T00:00:00Z' });
+    page.http.expectOne('/api/auth/me').flush(user);
+
+    expect(TestBed.inject(AuthService).isAuthenticated()).toBe(true);
+    expect(page.navigate).not.toHaveBeenCalled();
   });
 
   it('submit_DuplicateEmail_ShowsApiMessage', async () => {

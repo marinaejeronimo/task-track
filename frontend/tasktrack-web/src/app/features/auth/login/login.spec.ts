@@ -1,3 +1,5 @@
+import { TestBed } from '@angular/core/testing';
+import { AuthService } from '../../../core/auth/auth-service';
 import { PageHarness } from '../../../testing/page-harness.testing';
 import { Login } from './login';
 
@@ -40,6 +42,19 @@ describe('Login', () => {
     await page.settle();
 
     expect(page.navigate).toHaveBeenCalledWith('/tasks');
+  });
+
+  it('submit_PageLeftBeforeTheAnswer_LogsInWithoutOpeningTasks', async () => {
+    await page.fill(valid);
+    await page.submit();
+    const login = page.http.expectOne(LOGIN_URL);
+    page.leave();
+
+    login.flush({ token: 'jwt-token', expiresAt: '2999-01-01T00:00:00Z' });
+    page.http.expectOne('/api/auth/me').flush({ id: '1', email: valid.Email, name: 'Jane' });
+
+    expect(TestBed.inject(AuthService).isAuthenticated()).toBe(true);
+    expect(page.navigate).not.toHaveBeenCalled();
   });
 
   it('submit_WrongCredentials_ShowsApiMessageAndAllowsRetry', async () => {
