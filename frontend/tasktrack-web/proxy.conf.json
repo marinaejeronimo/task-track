@@ -1,0 +1,10 @@
+{
+  "/api/auth": {
+    "target": "http://localhost:5001",
+    "secure": false
+  },
+  "/api/tasks": {
+    "target": "http://localhost:5002",
+    "secure": false
+  }
+}

@@ -1,0 +1,79 @@
+<section class="card" aria-labelledby="task-form-title">
+  <h1 id="task-form-title">{{ id() ? 'Edit task' : 'New task' }}</h1>
+
+  @switch (state()) {
+    @case ('loading') {
+      <p role="status">Loading task…</p>
+    }
+    @case ('failed') {
+      <p class="form-error" role="alert">{{ errorMessage() }}</p>
+      <p><a routerLink="/tasks">Back to my tasks</a></p>
+    }
+    @case ('ready') {
+      <form #element [formGroup]="form" (ngSubmit)="submit(element)" novalidate>
+        <div class="field">
+          <label for="task-title">Title</label>
+          <input
+            id="task-title"
+            type="text"
+            formControlName="title"
+            autocomplete="off"
+            aria-required="true"
+            aria-describedby="task-title-error"
+            [attr.aria-invalid]="form.controls.title.touched && form.controls.title.invalid"
+          />
+          <app-field-error id="task-title-error" label="Title" [control]="form.controls.title" />
+        </div>
+
+        <div class="field">
+          <label for="task-description">Description</label>
+          <textarea
+            id="task-description"
+            rows="4"
+            formControlName="description"
+            aria-describedby="task-description-hint task-description-error"
+            [attr.aria-invalid]="
+              form.controls.description.touched && form.controls.description.invalid
+            "
+          ></textarea>
+          <span id="task-description-hint" class="hint">Optional.</span>
+          <app-field-error
+            id="task-description-error"
+            label="Description"
+            [control]="form.controls.description"
+          />
+        </div>
+
+        <div class="field">
+          <label for="task-due-date">Due date</label>
+          <input
+            id="task-due-date"
+            type="date"
+            formControlName="dueDate"
+            aria-describedby="task-due-date-hint task-due-date-error"
+            [attr.aria-invalid]="form.controls.dueDate.touched && form.controls.dueDate.invalid"
+          />
+          <span id="task-due-date-hint" class="hint">Optional.</span>
+          <app-field-error
+            id="task-due-date-error"
+            label="Due date"
+            [control]="form.controls.dueDate"
+          />
+        </div>
+
+        <p class="form-error" role="alert">{{ errorMessage() }}</p>
+
+        <div class="actions">
+          <a class="button" routerLink="/tasks">Cancel</a>
+          <button type="submit" class="button button-primary" [disabled]="isSaving()">
+            @if (isSaving()) {
+              Saving…
+            } @else {
+              {{ id() ? 'Save changes' : 'Create task' }}
+            }
+          </button>
+        </div>
+      </form>
+    }
+  }
+</section>

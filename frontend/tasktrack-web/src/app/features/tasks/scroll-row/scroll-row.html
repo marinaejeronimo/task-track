@@ -1,0 +1,25 @@
+@if (hasArrows()) {
+  <button
+    type="button"
+    class="previous"
+    [attr.aria-label]="'Show previous ' + label() + ' tasks'"
+    [attr.aria-disabled]="isAtStart()"
+    (click)="showPrevious()"
+  >
+    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15 5l-7 7 7 7" /></svg>
+  </button>
+}
+
+<ng-content />
+
+@if (hasArrows()) {
+  <button
+    type="button"
+    class="next"
+    [attr.aria-label]="'Show next ' + label() + ' tasks'"
+    [attr.aria-disabled]="isAtEnd()"
+    (click)="showNext()"
+  >
+    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 5l7 7-7 7" /></svg>
+  </button>
+}

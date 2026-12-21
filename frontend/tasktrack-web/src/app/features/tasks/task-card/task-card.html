@@ -1,0 +1,61 @@
+<h3>{{ task().title }}</h3>
+
+@if (task().description; as description) {
+  <p class="description">{{ description }}</p>
+}
+
+<div class="details">
+  <select
+    #statusSelect
+    [attr.aria-label]="'Status of ' + task().title"
+    [disabled]="disabled()"
+    (change)="chooseStatus(statusSelect)"
+  >
+    @for (status of statuses; track status[0]) {
+      <option [value]="status[0]" [selected]="status[0] === task().status">{{ status[1] }}</option>
+    }
+  </select>
+  @if (task().isOverdue) {
+    <span class="overdue">Overdue</span>
+  }
+  @if (task().dueDate; as dueDate) {
+    <span>
+      Due <time [attr.datetime]="dueDate">{{ dueDate | date: 'mediumDate' }}</time>
+    </span>
+  }
+</div>
+
+<div class="actions">
+  <a
+    class="button"
+    [routerLink]="['/tasks', task().id, 'edit']"
+    [attr.aria-label]="'Edit ' + task().title"
+    >Edit</a
+  >
+  <button
+    type="button"
+    class="button button-delete"
+    title="Delete"
+    [attr.aria-label]="'Delete ' + task().title"
+    [disabled]="disabled()"
+    (click)="deleteRequest.emit()"
+  >
+    <svg
+      width="20"
+      height="20"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="2"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+      aria-hidden="true"
+      focusable="false"
+    >
+      <path d="M3 6h18" />
+      <path d="M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2" />
+      <path d="M5 6l1 14a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1l1-14" />
+      <path d="M10 11v6M14 11v6" />
+    </svg>
+  </button>
+</div>

@@ -1,0 +1,19 @@
+:host {
+  display: grid;
+  justify-items: center;
+  padding-block: clamp(1rem, 8vh, 5rem);
+}
+
+.card {
+  width: min(100%, 26rem);
+}
+
+form {
+  display: grid;
+  gap: 1rem;
+}
+
+.switch {
+  margin: 1.5rem 0 0;
+  text-align: center;
+}

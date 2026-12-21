@@ -1,0 +1,20 @@
+.card {
+  width: min(100%, 36rem);
+  margin-inline: auto;
+}
+
+form {
+  display: grid;
+  gap: 1rem;
+}
+
+textarea {
+  resize: vertical;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.75rem;
+}

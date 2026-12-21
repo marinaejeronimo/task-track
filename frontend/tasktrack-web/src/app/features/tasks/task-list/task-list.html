@@ -1,0 +1,60 @@
+<div class="toolbar">
+  <h1 #heading tabindex="-1">My tasks</h1>
+
+  <div class="filter">
+    <label class="visually-hidden" for="task-title-filter">Filter by title</label>
+    <input
+      id="task-title-filter"
+      #filter
+      type="search"
+      placeholder="Filter by title"
+      autocomplete="off"
+      [value]="titleFilter()"
+      (input)="titleFilter.set(filter.value)"
+    />
+  </div>
+
+  <a class="button button-primary" routerLink="/tasks/new">New task</a>
+</div>
+
+<p class="form-error" role="alert">{{ errorMessage() }}</p>
+<p class="message" role="status">{{ statusMessage() }}</p>
+
+@if (loadFailed()) {
+  <button type="button" class="button" (click)="load()">Try again</button>
+}
+
+<div class="board">
+  @for (column of columns(); track column.status) {
+    <section [attr.aria-labelledby]="'column-' + column.status">
+      <h2 [id]="'column-' + column.status">{{ column.label }}</h2>
+
+      @if (column.tasks.length > 0) {
+        <app-scroll-row [label]="column.label">
+          <ul #items>
+            @for (task of column.tasks; track task.id) {
+              <li>
+                <app-task-card
+                  [task]="task"
+                  [disabled]="isSaving()"
+                  (statusChange)="changeStatus(task, $event)"
+                  (deleteRequest)="taskToDelete.set(task); confirmDelete.open()"
+                />
+              </li>
+            }
+          </ul>
+        </app-scroll-row>
+      } @else {
+        <p class="message">No tasks.</p>
+      }
+    </section>
+  }
+</div>
+
+<app-confirm-dialog
+  #confirmDelete
+  heading="Delete this task?"
+  [message]="'“' + (taskToDelete()?.title ?? '') + '” will be deleted. This cannot be undone.'"
+  confirmLabel="Delete"
+  (confirmed)="delete(taskToDelete()!)"
+/>

@@ -1,0 +1,14 @@
+<header>
+  <a class="brand" routerLink="/">TaskTrack</a>
+
+  @if (authService.isAuthenticated()) {
+    <div class="session">
+      <span class="user">{{ authService.currentUser()?.name }}</span>
+      <button type="button" class="button" (click)="authService.logout()">Log out</button>
+    </div>
+  }
+</header>
+
+<main>
+  <router-outlet />
+</main>

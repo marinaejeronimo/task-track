@@ -1,0 +1,57 @@
+/* On wide screens the list is a column, and this component must not change its layout. */
+:host {
+  display: contents;
+}
+
+@media (width < 64rem) {
+  /*
+   * The space for the arrows is always there. Otherwise the list would shrink when they appear,
+   * and could switch between fitting and not fitting forever.
+   */
+  :host {
+    display: grid;
+    grid-template-columns: 2rem minmax(0, 1fr) 2rem;
+    gap: 0.25rem;
+    align-items: center;
+    margin-inline: -0.75rem;
+  }
+}
+
+button {
+  display: grid;
+  place-items: center;
+  height: 4rem;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius);
+  background: none;
+  color: var(--color-text);
+  cursor: pointer;
+}
+
+button:hover:not([aria-disabled='true']) {
+  background: var(--color-divider);
+}
+
+button[aria-disabled='true'] {
+  opacity: 0.3;
+  cursor: not-allowed;
+}
+
+.previous {
+  grid-column: 1;
+}
+
+.next {
+  grid-column: 3;
+}
+
+svg {
+  width: 1.75rem;
+  height: 1.75rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 2.5;
+}
