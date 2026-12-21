@@ -26,8 +26,8 @@ public sealed partial class User
 
     public static Result<User> Create(string email, string name, string passwordHash)
     {
-        var normalizedEmail = email?.Trim().ToLowerInvariant();
-        if (string.IsNullOrEmpty(normalizedEmail) || !EmailPattern().IsMatch(normalizedEmail))
+        var normalizedEmail = NormalizeEmail(email);
+        if (!EmailPattern().IsMatch(normalizedEmail))
         {
             return Result<User>.Failure(UserErrors.InvalidEmail);
         }
@@ -44,6 +44,8 @@ public sealed partial class User
 
         return Result<User>.Success(new User(Guid.NewGuid(), normalizedEmail, name, passwordHash));
     }
+
+    public static string NormalizeEmail(string? email) => (email ?? string.Empty).Trim().ToLowerInvariant();
 
     // One "@", no whitespace, and a dot inside the domain part.
     [GeneratedRegex(@"^[^@\s]+@[^@\s.]+(\.[^@\s.]+)+$", RegexOptions.CultureInvariant)]

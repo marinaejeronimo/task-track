@@ -4,4 +4,8 @@
     <ProjectReference Include="..\..\src\TaskTrack.Application\TaskTrack.Application.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <PackageReference Include="NSubstitute" Version="6.2.0" />
+  </ItemGroup>
+
 </Project>
