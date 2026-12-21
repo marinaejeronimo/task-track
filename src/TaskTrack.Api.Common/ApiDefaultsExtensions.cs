@@ -1,9 +1,12 @@
 using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.ModelBinding.Binders;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Scalar.AspNetCore;
+using TaskTrack.Api.Common.Enums;
 using TaskTrack.Api.Common.Errors;
 
 namespace TaskTrack.Api.Common;
@@ -13,11 +16,13 @@ public static class ApiDefaultsExtensions
 {
     public static IServiceCollection AddApiDefaults(this IServiceCollection services, IConfiguration configuration)
     {
-        // Enums travel as names. Controllers read the first options, the OpenAPI document reads the second.
-        var enumConverter = new JsonStringEnumConverter(namingPolicy: null, allowIntegerValues: false);
-        services.AddControllers()
-            .AddJsonOptions(options => options.JsonSerializerOptions.Converters.Add(enumConverter));
-        services.ConfigureHttpJsonOptions(options => options.SerializerOptions.Converters.Add(enumConverter));
+        services.AddControllers(ReadEnumsByName)
+            .AddJsonOptions(options =>
+                options.JsonSerializerOptions.Converters.Add(new EnumNameJsonConverterFactory()));
+
+        // Only the OpenAPI document uses these options; it needs this converter to list the enum names.
+        services.ConfigureHttpJsonOptions(options =>
+            options.SerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 
         services.AddProblemDetails();
         services.AddExceptionHandler<GlobalExceptionHandler>();
@@ -47,5 +52,12 @@ public static class ApiDefaultsExtensions
         app.MapControllers();
 
         return app;
+    }
+
+    private static void ReadEnumsByName(MvcOptions options)
+    {
+        var providers = options.ModelBinderProviders;
+        var builtIn = providers.OfType<EnumTypeModelBinderProvider>().Single();
+        providers[providers.IndexOf(builtIn)] = new EnumNameModelBinderProvider();
     }
 }

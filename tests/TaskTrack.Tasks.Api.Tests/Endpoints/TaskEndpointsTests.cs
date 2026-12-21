@@ -109,6 +109,9 @@ public sealed class TaskEndpointsTests : IDisposable
     [Theory]
     [InlineData("Unknown")]
     [InlineData("99")]
+    [InlineData("1")]
+    [InlineData("Todo,Done")]
+    [InlineData("Todo&status=Done")]
     public async Task List_UnknownStatus_Returns400Problem(string status)
     {
         var response = await _client.GetAsync($"{TasksUrl}?status={status}");
@@ -189,6 +192,19 @@ public sealed class TaskEndpointsTests : IDisposable
         await ProblemAssert.IsProblemAsync(response, HttpStatusCode.BadRequest);
         var stored = await _factory.Tasks.GetByIdAsync(task.Id, UserId, CancellationToken.None);
         Assert.Equal(TaskItemStatus.Done, stored?.Status);
+    }
+
+    // Enum parsing would otherwise combine both names into a different status.
+    [Fact]
+    public async Task ChangeStatus_MoreThanOneStatus_Returns400ProblemAndKeepsStatus()
+    {
+        var task = await StoreTaskAsync(UserId);
+
+        var response = await _client.PatchAsJsonAsync($"{UrlOf(task)}/status", new { status = "Todo, InProgress" });
+
+        await ProblemAssert.IsProblemAsync(response, HttpStatusCode.BadRequest);
+        var stored = await _factory.Tasks.GetByIdAsync(task.Id, UserId, CancellationToken.None);
+        Assert.Equal(TaskItemStatus.Todo, stored?.Status);
     }
 
     [Fact]
