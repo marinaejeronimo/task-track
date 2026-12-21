@@ -22,7 +22,13 @@
   (change)="chooseStatus(statusSelect)"
 >
   @for (status of statuses; track status[0]) {
-    <option [value]="status[0]" [selected]="status[0] === task().status">{{ status[1] }}</option>
+    <option
+      [value]="status[0]"
+      [selected]="status[0] === task().status"
+      [disabled]="isMoveBlocked(task().status, status[0])"
+    >
+      {{ status[1] }}
+    </option>
   }
 </select>
 

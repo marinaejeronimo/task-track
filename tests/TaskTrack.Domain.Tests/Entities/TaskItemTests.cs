@@ -220,12 +220,11 @@ public class TaskItemTests
 
     [Theory]
     [InlineData(TaskItemStatus.Todo, TaskItemStatus.InProgress)]
-    [InlineData(TaskItemStatus.Todo, TaskItemStatus.Done)]
     [InlineData(TaskItemStatus.InProgress, TaskItemStatus.Todo)]
     [InlineData(TaskItemStatus.InProgress, TaskItemStatus.Done)]
     [InlineData(TaskItemStatus.Done, TaskItemStatus.Todo)]
     [InlineData(TaskItemStatus.Done, TaskItemStatus.InProgress)]
-    public void ChangeStatus_AnyOtherStatus_UpdatesStatus(TaskItemStatus from, TaskItemStatus to)
+    public void ChangeStatus_AllowedMove_UpdatesStatus(TaskItemStatus from, TaskItemStatus to)
     {
         var task = CreateTask(status: from);
 
@@ -236,11 +235,12 @@ public class TaskItemTests
     }
 
     [Theory]
+    [InlineData(TaskItemStatus.Todo, TaskItemStatus.Done)]
     [InlineData(TaskItemStatus.Todo, TaskItemStatus.Todo)]
     [InlineData(TaskItemStatus.InProgress, TaskItemStatus.InProgress)]
     [InlineData(TaskItemStatus.Done, TaskItemStatus.Done)]
     [InlineData(TaskItemStatus.Todo, (TaskItemStatus)99)]
-    public void ChangeStatus_SameOrUnknownStatus_ReturnsValidationErrorAndKeepsStatus(
+    public void ChangeStatus_NotAllowedMove_ReturnsValidationErrorAndKeepsStatus(
         TaskItemStatus from,
         TaskItemStatus to)
     {

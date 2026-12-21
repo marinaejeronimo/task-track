@@ -164,14 +164,32 @@ describe('TaskList', () => {
       }
     });
 
+    it('create_Tasks_DisablesOnlyDoneOnTheToDoTask', () => {
+      const disabledOn = ({ title }: Task) =>
+        Array.from(statusOf(title).options)
+          .filter((option) => option.disabled)
+          .map((option) => option.text.trim());
+
+      expect(disabledOn(book)).toEqual(['Done']);
+      expect(disabledOn(rent)).toEqual([]);
+      expect(disabledOn(done)).toEqual([]);
+    });
+
+    it('changeStatus_FromToDoToInProgress_ThenOffersDone', async () => {
+      await chooseStatus('Read a book', 'In progress');
+      page.http.expectOne('/api/tasks/2/status').flush({ ...book, status: 'InProgress' });
+      await page.settle();
+
+      expect(Array.from(statusOf('Read a book').options).at(-1)!.disabled).toBe(false);
+    });
+
     it.each([
       [book, 'InProgress', 'In progress'],
-      [book, 'Done', 'Done'],
       [rent, 'Todo', 'To do'],
       [rent, 'Done', 'Done'],
       [done, 'Todo', 'To do'],
       [done, 'InProgress', 'In progress'],
-    ] as const)('changeStatus_AnyOtherStatus_UpdatesTheTask (%#)', async (task, status, label) => {
+    ] as const)('changeStatus_AllowedMove_UpdatesTheTask (%#)', async (task, status, label) => {
       await chooseStatus(task.title, label);
 
       const request = page.http.expectOne({ method: 'PATCH', url: `/api/tasks/${task.id}/status` });
@@ -186,7 +204,7 @@ describe('TaskList', () => {
       expect(item(task.title)).not.toContain('Overdue');
     });
 
-    it.each([400, 404, 409])(
+    it.each([404, 409])(
       'changeStatus_ChangedElsewhere_ReloadsListAndExplains (%i)',
       async (status) => {
         await chooseStatus('Read a book', 'In progress');
@@ -200,6 +218,20 @@ describe('TaskList', () => {
         expect(items()).toHaveLength(1);
       },
     );
+
+    it('changeStatus_RefusedByTheApi_ReloadsListAndSaysTheMoveIsNotAllowed', async () => {
+      await chooseStatus('Pay rent', 'To do');
+      page.http
+        .expectOne('/api/tasks/1/status')
+        .flush(null, { status: 400, statusText: 'Bad Request' });
+      await page.settle();
+
+      page.http.expectOne('/api/tasks').flush([rent, book, done]);
+      await page.settle();
+
+      expect(page.alert).toBe('This status change is not allowed. The list is now up to date.');
+      expect(shownStatus('Pay rent')).toBe('In progress');
+    });
 
     it('changeStatus_ServerFails_ShowsErrorAndTheUnchangedStatus', async () => {
       await chooseStatus('Read a book', 'In progress');

@@ -86,7 +86,7 @@ public sealed class TaskItem
 
     public Result ChangeStatus(TaskItemStatus newStatus)
     {
-        if (newStatus == Status || !Enum.IsDefined(newStatus))
+        if (!CanChangeTo(newStatus))
         {
             return Result.Failure(TaskItemErrors.InvalidStatusTransition(Status, newStatus));
         }
@@ -97,6 +97,12 @@ public sealed class TaskItem
 
     public bool IsOverdue(TimeProvider timeProvider) =>
         Status != TaskItemStatus.Done && DueDate < GetToday(timeProvider);
+
+    // A task has to be started before it can be done.
+    private bool CanChangeTo(TaskItemStatus newStatus) =>
+        Enum.IsDefined(newStatus)
+        && newStatus != Status
+        && (Status, newStatus) is not (TaskItemStatus.Todo, TaskItemStatus.Done);
 
     private static Error? ValidateText(string title, string? description)
     {

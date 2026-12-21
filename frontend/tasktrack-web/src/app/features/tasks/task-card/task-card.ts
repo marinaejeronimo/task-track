@@ -1,7 +1,7 @@
 import { DatePipe } from '@angular/common';
 import { Component, ElementRef, input, output, viewChild } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { Task, TASK_STATUSES, TaskStatus } from '../task.models';
+import { isMoveBlocked, Task, TASK_STATUSES, TaskStatus } from '../task.models';
 
 @Component({
   selector: 'app-task-card',
@@ -18,6 +18,7 @@ export class TaskCard {
   private readonly statusSelect = viewChild.required<ElementRef<HTMLSelectElement>>('statusSelect');
 
   protected readonly statuses = TASK_STATUSES;
+  protected readonly isMoveBlocked = isMoveBlocked;
 
   focusStatus(): void {
     this.statusSelect().nativeElement.focus();

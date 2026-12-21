@@ -24,6 +24,13 @@ import { Task, TASK_STATUSES, TaskStatus } from '../task.models';
 const CHANGED_ELSEWHERE =
   'This task was changed or deleted somewhere else. The list is now up to date.';
 
+/** The failures that mean that the list may be out of date, with what to tell the user. */
+const OUTDATED_LIST_MESSAGES: Readonly<Record<number, string>> = {
+  400: 'This status change is not allowed. The list is now up to date.',
+  404: CHANGED_ELSEWHERE,
+  409: CHANGED_ELSEWHERE,
+};
+
 @Component({
   selector: 'app-task-list',
   imports: [RouterLink, TaskCard, ConfirmDialog, ScrollRow],
@@ -143,14 +150,13 @@ export class TaskList {
       .subscribe({ next: onSuccess, error: (error: unknown) => this.handleSaveError(error) });
   }
 
-  /** The page never asks for the status that it shows, so a 400 also means that it is out of date. */
   private handleSaveError(error: unknown): void {
-    if (error instanceof HttpErrorResponse && [400, 404, 409].includes(error.status)) {
+    const outdatedMessage =
+      error instanceof HttpErrorResponse ? OUTDATED_LIST_MESSAGES[error.status] : undefined;
+    if (outdatedMessage) {
       this.load();
-      this.errorMessage.set(CHANGED_ELSEWHERE);
-    } else {
-      this.errorMessage.set(getErrorMessage(error));
     }
+    this.errorMessage.set(outdatedMessage ?? getErrorMessage(error));
   }
 }
 
