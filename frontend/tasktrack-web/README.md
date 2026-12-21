@@ -1,59 +1,22 @@
-# TasktrackWeb
+# TaskTrack web
 
-This project was generated using [Angular CLI](https://github.com/angular/angular-cli) version 22.3.2.
+The Angular page of TaskTrack. To set up the whole project, see the [main README](../../README.md).
 
-## Development server
+With both APIs running, run these commands in this folder:
 
-To start a local development server, run:
+| Command | What it does |
+|---|---|
+| `npm ci` | Installs the packages |
+| `npm start` | Starts the page at <http://localhost:4200> and forwards `/api` to the two APIs |
+| `npm test -- --watch=false` | Runs the tests once |
+| `npm run build` | Creates the production build in `dist/` |
 
-```bash
-ng serve
-```
+## Folders in `src/app`
 
-Once the server is running, open your browser and navigate to `http://localhost:4200/`. The application will automatically reload whenever you modify any of the source files.
-
-## Code scaffolding
-
-Angular CLI includes powerful code scaffolding tools. To generate a new component, run:
-
-```bash
-ng generate component component-name
-```
-
-For a complete list of available schematics (such as `components`, `directives`, or `pipes`), run:
-
-```bash
-ng generate --help
-```
-
-## Building
-
-To build the project run:
-
-```bash
-ng build
-```
-
-This will compile your project and store the build artifacts in the `dist/` directory. By default, the production build optimizes your application for performance and speed.
-
-## Running unit tests
-
-To execute unit tests with the [Vitest](https://vitest.dev/) test runner, use the following command:
-
-```bash
-ng test
-```
-
-## Running end-to-end tests
-
-For end-to-end (e2e) testing, run:
-
-```bash
-ng e2e
-```
-
-Angular CLI does not come with an end-to-end testing framework by default. You can choose one that suits your needs.
-
-## Additional Resources
-
-For more information on using the Angular CLI, including detailed command references, visit the [Angular CLI Overview and Command Reference](https://angular.dev/tools/cli) page.
+| Folder | What it contains |
+|---|---|
+| `core` | Session, login guard, token interceptor and API error messages |
+| `features/auth` | Login and registration |
+| `features/tasks` | Task list, card and form |
+| `shared` | Components and validators used by more than one page |
+| `testing` | Helper that drives the pages in the tests |
