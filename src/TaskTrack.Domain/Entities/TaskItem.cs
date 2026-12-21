@@ -54,6 +54,15 @@ public sealed class TaskItem
             new TaskItem(Guid.NewGuid(), userId, title, description, dueDate, TaskItemStatus.Todo));
     }
 
+    /// <summary>Rebuilds a task already validated and stored. Use <see cref="Create"/> for new tasks.</summary>
+    public static TaskItem Restore(
+        Guid id,
+        Guid userId,
+        string title,
+        string? description,
+        DateOnly? dueDate,
+        TaskItemStatus status) => new(id, userId, title, description, dueDate, status);
+
     public Result Update(string title, string? description, DateOnly? dueDate, TimeProvider timeProvider)
     {
         var error = ValidateText(title, description);

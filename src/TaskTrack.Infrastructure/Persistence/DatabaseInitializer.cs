@@ -1,22 +1,15 @@
 using System.Data;
 using System.Reflection;
 using Microsoft.Data.SqlClient;
-using TaskTrack.Application.Abstractions;
-using TaskTrack.Domain.Entities;
 
 namespace TaskTrack.Infrastructure.Persistence;
 
-/// <summary>Creates the database, runs the embedded SQL scripts in order and seeds the demo user.</summary>
+/// <summary>Creates the database, runs the embedded SQL scripts in order and seeds the demo data.</summary>
 internal sealed class DatabaseInitializer(
-    SqlConnectionFactory connectionFactory, IUserRepository users, IPasswordHasher passwordHasher) : IDatabaseInitializer
+    SqlConnectionFactory connectionFactory, DemoDataSeeder demoData) : IDatabaseInitializer
 {
     private const string CreateDatabaseScript = "000_create_database.sql";
     private const int LockTimeoutMilliseconds = 60_000;
-
-    // Public demo credentials documented in CLAUDE.md, not a secret.
-    private const string DemoEmail = "demo@tasktrack.dev";
-    private const string DemoName = "Demo User";
-    private const string DemoPassword = "Demo@123";
 
     private static readonly Assembly ScriptsAssembly = typeof(DatabaseInitializer).Assembly;
 
@@ -35,7 +28,7 @@ internal sealed class DatabaseInitializer(
             await RunScriptAsync(connection, script, cancellationToken);
         }
 
-        await SeedDemoUserAsync(cancellationToken);
+        await demoData.SeedAsync(cancellationToken);
     }
 
     private static async Task AcquireLockAsync(SqlConnection connection, CancellationToken cancellationToken)
@@ -74,20 +67,5 @@ internal sealed class DatabaseInitializer(
         await using var command = new SqlCommand(await reader.ReadToEndAsync(cancellationToken), connection);
 
         await command.ExecuteNonQueryAsync(cancellationToken);
-    }
-
-    private async Task SeedDemoUserAsync(CancellationToken cancellationToken)
-    {
-        if (await users.GetByEmailAsync(DemoEmail, cancellationToken) is not null)
-        {
-            return;
-        }
-
-        var demoUser = User.Create(DemoEmail, DemoName, passwordHasher.Hash(DemoPassword)).Value;
-        var saved = await users.AddAsync(demoUser, cancellationToken);
-        if (saved.IsFailure)
-        {
-            throw new InvalidOperationException($"Could not seed the demo user: {saved.Error.Code}.");
-        }
     }
 }

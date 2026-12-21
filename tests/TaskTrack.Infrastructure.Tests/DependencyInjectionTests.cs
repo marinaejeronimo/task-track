@@ -19,6 +19,7 @@ public class DependencyInjectionTests
 
     [Theory]
     [InlineData(typeof(IUserRepository))]
+    [InlineData(typeof(ITaskRepository))]
     [InlineData(typeof(IPasswordHasher))]
     [InlineData(typeof(ITokenService))]
     [InlineData(typeof(IDatabaseInitializer))]

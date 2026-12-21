@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Data.SqlClient;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Time.Testing;
 using TaskTrack.Domain.Entities;
 using TaskTrack.Infrastructure.Persistence;
 using TaskTrack.Infrastructure.Security;
@@ -17,6 +18,8 @@ public sealed class SqlServerFixture : IAsyncLifetime
     internal SqlConnectionFactory ConnectionFactory { get; private set; } = null!;
 
     internal PasswordHasherAdapter PasswordHasher { get; } = new(new PasswordHasher<User>());
+
+    internal FakeTimeProvider TimeProvider { get; } = new(new DateTimeOffset(2026, 3, 10, 12, 0, 0, TimeSpan.Zero));
 
     public async Task InitializeAsync()
     {
@@ -44,5 +47,8 @@ public sealed class SqlServerFixture : IAsyncLifetime
 
     internal UserRepository CreateRepository() => new(ConnectionFactory);
 
-    internal DatabaseInitializer CreateInitializer() => new(ConnectionFactory, CreateRepository(), PasswordHasher);
+    internal TaskRepository CreateTaskRepository() => new(ConnectionFactory);
+
+    internal DatabaseInitializer CreateInitializer() =>
+        new(ConnectionFactory, new DemoDataSeeder(CreateRepository(), CreateTaskRepository(), PasswordHasher, TimeProvider));
 }

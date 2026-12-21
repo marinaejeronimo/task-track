@@ -124,6 +124,22 @@ public class TaskItemTests
     }
 
     [Fact]
+    public void Restore_StoredValues_ReturnsTaskWithSameValues()
+    {
+        var id = Guid.NewGuid();
+
+        var task = TaskItem.Restore(
+            id, UserId, ValidTitle, ValidDescription, Today.AddDays(-30), TaskItemStatus.InProgress);
+
+        Assert.Equal(id, task.Id);
+        Assert.Equal(UserId, task.UserId);
+        Assert.Equal(ValidTitle, task.Title);
+        Assert.Equal(ValidDescription, task.Description);
+        Assert.Equal(Today.AddDays(-30), task.DueDate);
+        Assert.Equal(TaskItemStatus.InProgress, task.Status);
+    }
+
+    [Fact]
     public void Update_ValidInput_ReplacesEditableValuesOnly()
     {
         var task = CreateTask(dueDate: Today, status: TaskItemStatus.InProgress);

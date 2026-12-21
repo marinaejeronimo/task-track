@@ -21,6 +21,8 @@ public static class DependencyInjection
 
         services.AddSingleton(_ => new SqlConnectionFactory(configuration));
         services.AddScoped<IUserRepository, UserRepository>();
+        services.AddScoped<ITaskRepository, TaskRepository>();
+        services.AddScoped<DemoDataSeeder>();
         services.AddScoped<IDatabaseInitializer, DatabaseInitializer>();
 
         // Singleton, so the dummy hash is computed only once.
@@ -45,7 +47,7 @@ public static class DependencyInjection
         return services;
     }
 
-    /// <summary>Creates the schema and the demo user when the application starts.</summary>
+    /// <summary>Creates the schema and the demo data when the application starts.</summary>
     public static IServiceCollection AddDatabaseInitialization(this IServiceCollection services) =>
         services.AddHostedService<DatabaseInitializerHostedService>();
 
