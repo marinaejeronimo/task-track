@@ -41,10 +41,6 @@ A personal task manager. Users register, log in and manage only their own tasks.
 - I have to log in to see or change any task.
 - Nobody else can see, change or delete my tasks. For them, my tasks don't exist.
 
-### Left out on purpose
-
-Sharing, reminders, categories, attachments and password recovery. I don't need them to solve the problem in this first version.
-
 ## Run it
 
 ### What you need
@@ -53,9 +49,34 @@ Sharing, reminders, categories, attachments and password recovery. I don't need 
 - [Docker Desktop](https://www.docker.com/products/docker-desktop/), running
 - [Node.js](https://nodejs.org/) 22.22.3+, 24.15+ or 26+
 
-Run every command from the repository root. Ports 1433, 4200, 5001 and 5002 must be free.
+Ports 1433, 4200, 5001 and 5002 must be free.
 
-### 1. Start the database
+### Start everything (Windows)
+
+From the repository root:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File start.ps1
+```
+
+The browser opens at <http://localhost:4200>. Log in with the demo user:
+
+| Email | Password |
+|---|---|
+| `demo@tasktrack.dev` | `Demo@123` |
+
+[start.ps1](start.ps1) starts the database, both APIs and the page. It also creates a random database password and JWT key on your machine, because neither is in the source code. The first time takes a few minutes, mostly to download SQL Server.
+
+To stop, close the three windows it opened and run `docker compose stop`.
+
+### Manual setup (macOS, Linux or step by step)
+
+<details>
+<summary>Show the steps</summary>
+
+Run every command from the repository root.
+
+#### 1. Start the database
 
 Copy the example file, then open `.env` and choose a password. Avoid `;`, quotes and `$`, which have a special meaning in connection strings and in Docker Compose.
 
@@ -67,7 +88,7 @@ cp .env.example .env
 docker compose up -d --wait
 ```
 
-### 2. Set the two secrets
+#### 2. Set the two secrets
 
 The connection string and the JWT key are never in the source code. Both APIs read them from the same [user secrets](https://learn.microsoft.com/aspnet/core/security/app-secrets), so you set them only once.
 
@@ -91,7 +112,7 @@ dotnet user-secrets set "ConnectionStrings:TaskTrack" "Server=127.0.0.1,1433;Dat
 dotnet user-secrets set "Jwt:Key" "$(openssl rand -base64 48)" --project src/TaskTrack.Identity.Api
 ```
 
-### 3. Start both APIs
+#### 3. Start both APIs
 
 Each one in its own terminal. The first start creates the database, the tables and the demo data.
 
@@ -105,7 +126,7 @@ dotnet run --project src/TaskTrack.Tasks.Api
 
 In Visual Studio, use **Configure Startup Projects > Multiple startup projects** and choose both APIs.
 
-### 4. Start the page
+#### 4. Start the page
 
 ```
 cd frontend/tasktrack-web
@@ -113,13 +134,11 @@ npm ci
 npm start
 ```
 
-Open <http://localhost:4200> and log in with the demo user:
+Open <http://localhost:4200> and log in with the demo user.
 
-| Email | Password |
-|---|---|
-| `demo@tasktrack.dev` | `Demo@123` |
+</details>
 
-### 5. Take a quick tour
+### Take a quick tour
 
 1. Open the page without logging in: it goes to the login page.
 2. Log in as the demo user: the sample tasks appear in three columns, and one is overdue.
@@ -133,7 +152,7 @@ Open <http://localhost:4200> and log in with the demo user:
 
 | Problem | Cause |
 |---|---|
-| An API stops with "Connection string 'TaskTrack' is missing" or "'Jwt' needs an Issuer, an Audience, a Key…" | Step 2 was skipped |
+| An API stops with "Connection string 'TaskTrack' is missing" or "'Jwt' needs an Issuer, an Audience, a Key…" | The secrets are missing. Run `start.ps1`, or step 2 of the manual setup |
 | An API stops with "Login failed for user 'sa'" | The password in `.env` changed after the database was created. Put the old one back, or run `docker compose down -v`, which **deletes all data** |
 | "Too many attempts" at login | The limit is 10 login and register attempts per minute. Wait and try again |
 
